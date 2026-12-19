@@ -6,6 +6,7 @@ local M = {}
 local PRODUCT_STRUCTURE_KEY = "Product Structure"
 local BASE_STRUCTURE_KEY    = "BaseStructure_2_FBB12C464AE570CAFD12ED8506160683"
 local BOX_DATA_KEY          = "BoxData_25_B5A798DA4F509BDCCF4B189171C1DA10"
+local GAME_DATA_KEY         = "GameData_34_BCBD34374FEBA7FBF4BCDAA8AD713241"
 local SKU_KEY               = "SKU_26_C5F25F4E49D05A4DEC2DEEAE5AEE5876"
 local TITLE_KEY             = "ProductName_14_055828B1436E5AD27BFA95AF181099DE"
 
@@ -16,11 +17,31 @@ function M.isCartridge(obj)
     return true
 end
 
--- Navigate to the BoxData struct that holds SKU + title. Returns the struct or nil.
+-- A data struct with no usable SKU (nil/0) is treated as empty.
+local function empty(b)
+    if not b then return true end
+    local s = b[SKU_KEY]
+    return s == nil or s == 0
+end
+
+-- Navigate to the struct that holds SKU + title. Returns the struct or nil.
+-- Movies fill BoxData; video games use the same actor but fill GameData instead.
 local function box(cart)
     local ps   = cart[PRODUCT_STRUCTURE_KEY]; if not ps   then return nil end
     local base = ps[BASE_STRUCTURE_KEY];      if not base then return nil end
-    return base[BOX_DATA_KEY]
+    local b = base[BOX_DATA_KEY]
+    if empty(b) then
+        local g = base[GAME_DATA_KEY]
+        if not empty(g) then return g end
+    end
+    return b
+end
+
+-- True iff this cartridge is a video game (BoxData empty, GameData filled).
+function M.isGame(cart)
+    local ps   = cart[PRODUCT_STRUCTURE_KEY]; if not ps   then return false end
+    local base = ps[BASE_STRUCTURE_KEY];      if not base then return false end
+    return empty(base[BOX_DATA_KEY]) and not empty(base[GAME_DATA_KEY])
 end
 
 -- Returns the integer SKU, or nil if any struct level is missing.

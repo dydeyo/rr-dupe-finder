@@ -14,6 +14,7 @@
 local UEHelpers  = require("UEHelpers")
 local Config     = require("config")
 local markerMath = require("marker_math")
+local sku        = require("sku")
 
 local M = {}
 local function log(m) print("[RR-Dupe] " .. m .. "\n") end
@@ -22,6 +23,11 @@ local function log(m) print("[RR-Dupe] " .. m .. "\n") end
 local SHELL_MESH    = "/Game/VideoStore/asset/prop/vhs/LA_VHS_Box_Outline_01.LA_VHS_Box_Outline_01"
 local OUTLINE_MAT   = "/Game/VideoStore/core/shader/environment/Neon/M_Opaque_Neon_Tintable.M_Opaque_Neon_Tintable"
 local OUTLINE_SCALE = 1.1
+local GAME_SHELL_MESHES = {
+    { pkg = "/Game/VideoStore/asset/prop/videogame/SM_Cartridge-Game_Outline_01", obj = "/Game/VideoStore/asset/prop/videogame/SM_Cartridge-Game_Outline_01.SM_Cartridge-Game_Outline_01" },
+}
+local GAME_OUTLINE_SCALE  = 0.9
+local GAME_OUTLINE_OFFSET = { x = 0, y = 0, z = 0.4 }
 
 -- Beacon pointer candidates (priority order). { pkg = package path for LoadAsset, obj = full
 -- Package.Object for StaticFindObject }. First that resolves wins; the choice is logged.
@@ -98,14 +104,25 @@ function M.apply(outlineActors, beaconPoints)
     if which.outline then
         local shellMesh = StaticFindObject(SHELL_MESH)
         local outMat    = StaticFindObject(OUTLINE_MAT)
-        if valid(shellMesh) then
+        local gameMesh  = resolveAsset(GAME_SHELL_MESHES, "game outline")
+        if valid(shellMesh) or valid(gameMesh) then
             for _, cart in pairs(outlineActors or {}) do
                 pcall(function()
                     if not valid(cart) then return end
                     local loc = cart:K2_GetActorLocation()
                     if isOrigin(loc) then return end             -- never mark backstock (defensive)
                     local rot = cart:K2_GetActorRotation()
-                    local a = spawnShell(world, gs, kml, smaClass, shellMesh, outMat, loc, rot, OUTLINE_SCALE)
+                    local mesh, scale = shellMesh, OUTLINE_SCALE
+                    if valid(gameMesh) and sku.isGame(cart) then
+                        mesh, scale = gameMesh, GAME_OUTLINE_SCALE
+                        local yaw = math.rad(rot.Yaw or 0)
+                        local ox, oy = GAME_OUTLINE_OFFSET.x, GAME_OUTLINE_OFFSET.y
+                        loc = { X = loc.X + math.cos(yaw) * ox - math.sin(yaw) * oy,
+                                Y = loc.Y + math.sin(yaw) * ox + math.cos(yaw) * oy,
+                                Z = loc.Z + GAME_OUTLINE_OFFSET.z }
+                    end
+                    if not valid(mesh) then return end
+                    local a = spawnShell(world, gs, kml, smaClass, mesh, outMat, loc, rot, scale)
                     if a then spawned[#spawned + 1] = a; outlines = outlines + 1 end
                 end)
             end
