@@ -111,6 +111,20 @@ do
 end
 
 do
+    local movie, _, initial = setup()
+    local blocked = true
+    local options = { CustomShelfExcluded = function() return blocked end }
+    local preview = sell.prepare({ movie }, 500, initial, options)
+    assert(#preview.items == 0 and preview.rejected[1]:find("custom shelf excluded", 1, true))
+    blocked = false
+    preview = sell.prepare({ movie }, 500, initial, options)
+    assert(#preview.items == 1)
+    blocked = true
+    assert(not pcall(sell.execute, preview, function() end))
+    assert(not movie.invalid and money.Money == 1000)
+end
+
+do
     local _, _, initial = setup()
     local display = cartridge(3, false, "Shelf_Movie-Display_5Row_01_C")
     local gameDisplay = cartridge(4, true, "Shelf_Game-Shelf_Display_01_C")

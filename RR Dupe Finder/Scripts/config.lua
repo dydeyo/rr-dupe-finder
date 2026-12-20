@@ -2,6 +2,7 @@
 return {
     Debug            = false,   -- verbose logging (e.g. count of skipped/unreadable cassettes)
     ScanKey          = "F6",    -- resolved in main.lua via Key[ScanKey]
+    ExcludeShelfKey  = "F9",    -- toggle exclusion for the shelf under the crosshair
     SaleEnabled      = true,    -- enable the bulk sale hotkey
     SellKey          = "F8",    -- preview, then press again to confirm
     GameSalePriceCents = 500,   -- fixed payout per video game, in cents

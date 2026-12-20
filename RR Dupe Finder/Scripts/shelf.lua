@@ -20,11 +20,17 @@ function M.exclusion(kind, options)
     if kind == "new release" and options.IncludeNewReleases ~= true then return "new-release shelf" end
 end
 
-function M.actorKind(cart)
+function M.actorOwner(cart)
     local container = cart["Container where Pickup Actor is Stored"]
-    if not container or not container:IsValid() then return "other" end
+    if not container or not container:IsValid() then return nil end
     local owner = container:GetOuter()
     if not owner or not owner:IsValid() then return nil end
+    return owner
+end
+
+function M.actorKind(cart)
+    local owner = M.actorOwner(cart)
+    if not owner then return "other" end
     return M.kind(owner:GetFullName())
 end
 

@@ -21,6 +21,7 @@ The in-game computer only tells you how many copies of one SKU you own at a time
 - Tells you how many extra copies you could sell in total (rented copies excluded — you can't sell those).
 - Scanning is read-only and does not modify your save data.
 - Bulk sale of supported marked copies, enabled by default; see below.
+- Toggle individual shelf exclusions with **F9**; excluded copies are not selected or sold.
 
 ## Roadmap
 
@@ -52,6 +53,13 @@ The in-game computer only tells you how many copies of one SKU you own at a time
 2. Press **F6** to scan. An alert shows how many duplicates are selected. Each *extra* duplicate is marked in-world — by default a downward **arrow** hovers over each pile of duplicates, leaving one copy of each movie unmarked as your keeper, so you can sell everything marked and keep a complete, unique collection. Press **F6** again to refresh, or **F7** (or `rrdupe clear` in the UE4SS console) to remove all markers and clear the selection.
 3. Read the report.
 
+Look at a supported shelf (or a cassette on it) and press **F9** to exclude it; press
+**F9** again to include it. This clears the current selection and any sale preview; press
+**F6** to scan again. Exclusions are stored separately per save in files in the mod's
+`Scripts` folder and survive restarting the game. They identify shelves by class, position
+and rotation: if a shelf is moved or replaced, check its exclusion and toggle it again.
+Excluded duplicate copies are identified in the log, but are not outlined in red.
+
 The report lists each duplicated movie by title (or its SKU if the title can't be read), its copy count, a breakdown of how many copies are sellable / in backstock / currently rented out, and the world coordinates of every sellable copy — with one copy of each marked `<- KEEP this one` (your keeper) and the rest being the extras to sell. It finishes with a total of how many extra copies you can sell (rented copies excluded). You can also trigger a scan by typing `rrdupe` in the UE4SS console.
 
 ### Configuration
@@ -60,6 +68,7 @@ Options live in `RR Dupe Finder\Scripts\config.lua`:
 - `MarkerStyle` — `"both"` (default), `"outline"` (box only), or `"beacon"` (arrow only).
 - `MinCopies` — how many copies counts as a duplicate (default 2).
 - `ScanKey` / `ClearKey` — scan (**F6**) and clear (**F7**) keys.
+- `ExcludeShelfKey` — toggle the shelf under the crosshair (default **F9**).
 - `SaleEnabled` — enable bulk sales (default `true`); set to `false` to disable the sell key.
 - `SellKey` — preview and confirm sales (default **F8**).
 - `GameSalePriceCents` — fixed payout per video game in cents (default `500`, or $5.00).

@@ -6,6 +6,7 @@ local highlight = require("highlight")
 local markerMath = require("marker_math")
 local sell = require("sell")
 local shelf = require("shelf")
+local exclusions = require("exclusions")
 local notice = require("notice")
 
 local P = "[RR-Dupe] "
@@ -14,7 +15,7 @@ local function notify(message)
     local ok, err = pcall(notice.show, message)
     if not ok then log("HUD notification failed: " .. tostring(err) .. " | " .. message) end
 end
-local selected, scanSnapshot, preview
+local selected, scanSnapshot, preview, scanExclusions, scanExclusionPath
 
 -- Live actors of every EXTRA copy to mark for selling: placed, not rented (unless the player opts
 -- in), and not the keeper. `keep` is set by report.analyze when Config.KeepOneCopy — it leaves one
@@ -31,15 +32,20 @@ local function sellableDupeActors(analysis)
 end
 
 local function runScan()
-    selected, scanSnapshot, preview = nil, nil, nil
+    selected, scanSnapshot, preview, scanExclusions, scanExclusionPath = nil, nil, nil, nil, nil
     highlight.clear()                                   -- drop any prior tint (refresh)
+    local excluded, exclusionPath = exclusions.load()
     local records, skipped, errors = scan.run()
     local analysis = report.analyze(records, Config.MinCopies, Config.KeepOneCopy)
     for _, group in ipairs(analysis.dupes) do
         for _, p in ipairs(group.locs) do
             if p.placed and p.actor then
-                local ok, kind = pcall(shelf.actorKind, p.actor)
+                local ok, owner = pcall(shelf.actorOwner, p.actor)
+                local kind = ok and owner and shelf.kind(owner:GetFullName()) or nil
                 local reason = shelf.exclusion(ok and kind or nil, Config)
+                if owner and kind and kind ~= "other" and exclusions.isExcluded(owner, excluded) then
+                    reason = "custom shelf"
+                end
                 if reason then
                     p.shelfExcluded = true
                     p.shelfReason = reason
@@ -54,6 +60,7 @@ local function runScan()
         if ok then
             selected = outlineActors
             scanSnapshot = result
+            scanExclusions, scanExclusionPath = excluded, exclusionPath
         else
             saleScanFailed = true
             log("Sales unavailable for this scan: " .. tostring(result))
@@ -82,13 +89,17 @@ end
 local function onScanKey()
     ExecuteInGameThread(function()                      -- UObject reads + material writes on the game thread
         local ok, err = pcall(runScan)
-        if not ok then log("Scan error: " .. tostring(err)) end
+        if not ok then
+            selected, scanSnapshot, preview, scanExclusions, scanExclusionPath = nil, nil, nil, nil, nil
+            log("Scan error: " .. tostring(err))
+            notify("Scan failed. Check the log.")
+        end
     end)
 end
 
 local function onClear()
     ExecuteInGameThread(function()
-        selected, scanSnapshot, preview = nil, nil, nil
+        selected, scanSnapshot, preview, scanExclusions, scanExclusionPath = nil, nil, nil, nil, nil
         local ok, err = pcall(function() highlight.clear() end)
         if ok then
             log("Cleared duplicate markers.")
@@ -105,8 +116,21 @@ local function onSell()
             assert(Config.KeepOneCopy ~= false, "enable KeepOneCopy before selling")
             assert(Config.ExcludeRented ~= false, "enable ExcludeRented before selling")
             assert(selected and scanSnapshot, "scan first")
+            local currentExclusions, path = exclusions.load()
+            assert(path == scanExclusionPath, "save changed; rescan before selling")
+            for id in pairs(scanExclusions) do
+                assert(currentExclusions[id], "shelf exclusions changed; rescan before selling")
+            end
+            for id in pairs(currentExclusions) do
+                assert(scanExclusions[id], "shelf exclusions changed; rescan before selling")
+            end
             if not preview then
-                preview = sell.prepare(selected, Config.GameSalePriceCents, scanSnapshot, Config)
+                local options = {}
+                for k, v in pairs(Config) do options[k] = v end
+                options.CustomShelfExcluded = function(owner)
+                    return exclusions.isExcluded(owner, currentExclusions)
+                end
+                preview = sell.prepare(selected, Config.GameSalePriceCents, scanSnapshot, options)
                 for _, reason in ipairs(preview.rejected) do log("Skipped: " .. reason) end
                 if #preview.items == 0 then
                     preview = nil
@@ -122,7 +146,7 @@ local function onSell()
                 notify(string.format("Press %s again to sell all duplicate copies", Config.SellKey))
             else
                 local confirmed = preview
-                selected, scanSnapshot, preview = nil, nil, nil
+                selected, scanSnapshot, preview, scanExclusions, scanExclusionPath = nil, nil, nil, nil, nil
                 local sold, cents, failure = sell.execute(confirmed, log)
                 if failure then
                     notify(string.format("Sale stopped after %d duplicates. Check the log and balance.", sold))
@@ -135,6 +159,28 @@ local function onSell()
             selected, scanSnapshot, preview = nil, nil, nil
             log("Sale error: " .. tostring(err) .. ". Rescan before retrying.")
             notify("Sale failed. Check the log and rescan before retrying.")
+        end
+    end)
+end
+
+local function onExcludeShelf()
+    ExecuteInGameThread(function()
+        selected, scanSnapshot, preview, scanExclusions, scanExclusionPath = nil, nil, nil, nil, nil
+        local ok, err = pcall(function()
+            highlight.clear()
+            local owner = exclusions.target()
+            local id = exclusions.id(owner)
+            local entries, path = exclusions.load()
+            local excluded = not entries[id]
+            entries[id] = excluded or nil
+            exclusions.save(path, entries)
+            local message = excluded and "Shelf excluded. Rescan to refresh." or "Shelf included. Rescan to refresh."
+            log(message .. " " .. id)
+            notify(message)
+        end)
+        if not ok then
+            log("Shelf exclusion error: " .. tostring(err))
+            notify("Shelf exclusion failed. Check the log.")
         end
     end)
 end
@@ -152,6 +198,7 @@ end
 -- optional dedicated clear key
 if Config.ClearKey then RegisterKeyBind(Key[Config.ClearKey], onClear) end
 if Config.SaleEnabled ~= false then RegisterKeyBind(Key[Config.SellKey], onSell) end
+if Config.ExcludeShelfKey then RegisterKeyBind(Key[Config.ExcludeShelfKey], onExcludeShelf) end
 
 -- console: "rrdupe" = scan/refresh, "rrdupe clear" = clear only
 RegisterConsoleCommandHandler("rrdupe", function(fullCommand, parameters, outputDevice)

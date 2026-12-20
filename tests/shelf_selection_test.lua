@@ -21,6 +21,10 @@ package.loaded.scan = { run = function() return records, 0, 0 end }
 package.loaded.report = report
 package.loaded.marker_math = markers
 package.loaded.shelf = shelf
+package.loaded.exclusions = {
+    load = function() return {}, "test-save" end,
+    isExcluded = function() return false end,
+}
 package.loaded.notice = { show = function(message) messages[#messages + 1] = message end }
 package.loaded.highlight = {
     clear = function() end,

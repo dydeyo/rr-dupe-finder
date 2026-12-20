@@ -73,6 +73,7 @@ local function inspect(cart, options)
     local kind = shelf.kind(name)
     local reason = shelf.exclusion(kind, options)
     assert(not reason, (reason or "") .. " excluded")
+    assert(not options.CustomShelfExcluded or not options.CustomShelfExcluded(owner), "custom shelf excluded")
     if kind == "shelf" then
         local prefix = game and "^Shelf_Game" or "^Shelf_Movie"
         assert(name:match(prefix), "unsupported shelf type")
@@ -129,6 +130,7 @@ function M.prepare(actors, gameCents, scanSnapshot, options)
         IncludeStorageShelves = options.IncludeStorageShelves == true,
         IncludeDisplayShelves = options.IncludeDisplayShelves == true,
         IncludeNewReleases = options.IncludeNewReleases == true,
+        CustomShelfExcluded = options.CustomShelfExcluded,
     }
     local before = snapshot()
     assert(scanSnapshot and sameSnapshot(scanSnapshot, before), "inventory changed; rescan before selling")
