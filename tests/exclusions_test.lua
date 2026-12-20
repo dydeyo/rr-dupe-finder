@@ -8,7 +8,7 @@ end
 local function owner(x, yaw)
     return {
         IsValid = function() return true end,
-        GetFullName = function() return "Shelf_Movie_4Row_01_C /Game/Shelf" end,
+        GetFullName = function() return "Shelf_Movie_4Row_01_C /Game/Shelf" .. yaw end,
         K2_GetActorLocation = function() return { X = x, Y = 2, Z = 3 } end,
         K2_GetActorRotation = function() return { Yaw = yaw } end,
     }
@@ -44,9 +44,11 @@ local mathlib = {
     Multiply_VectorInt = function() return {} end,
     Add_VectorVector = function() return {} end,
 }
-local system = { IsValid = valid.IsValid,
+local system
+system = { IsValid = valid.IsValid,
     LineTraceSingle = function(_, _, _, _, _, _, _, _, hit)
         hit.HitObjectHandle = { ReferenceObject = { Get = function() return target end } }
+        hit.Component = { Get = function() return system.component end }
         return true
     end }
 local camera = { IsValid = valid.IsValid, GetCameraLocation = function() return {} end,
@@ -59,6 +61,21 @@ package.loaded.UEHelpers = {
 assert(exclusions.target() == first)
 target = cart
 assert(exclusions.target() == first)
+target = { IsValid = valid.IsValid, GetFullName = function() return "StaticMeshActor /Game/Box" end,
+    GetOwner = function() return cart end }
+assert(exclusions.target() == first)
+target = { IsValid = valid.IsValid, GetFullName = function() return "StaticMeshActor /Game/Other" end }
+system.component = { IsValid = valid.IsValid, GetFullName = function() return "StaticMeshComponent /Game/Slot" end,
+    GetOuter = function() return first end }
+assert(exclusions.target() == first)
+system.component = nil
+local ok, err = pcall(exclusions.target)
+assert(not ok and err:find("StaticMeshActor /Game/Other", 1, true))
+target.GetOwner = function() return first end
+system.component = { IsValid = valid.IsValid, GetFullName = function() return "StaticMeshComponent /Game/Slot" end,
+    GetOuter = function() return other end }
+ok, err = pcall(exclusions.target)
+assert(not ok and err:find("ambiguous shelf target", 1, true))
 system.LineTraceSingle = function() return false end
 assert(not pcall(exclusions.target))
 print("exclusions tests passed")

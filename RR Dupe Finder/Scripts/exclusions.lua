@@ -71,6 +71,45 @@ function M.isExcluded(owner, entries)
     return entries[M.id(owner)] == true
 end
 
+local function resolveTarget(actor, component)
+    local queue, seen, names, shelves = {}, {}, {}, {}
+    local function add(obj, depth)
+        if not obj or depth > 4 then return end
+        local ok, isValid = pcall(valid, obj)
+        if not ok or not isValid then return end
+        local nameOk, name = pcall(function() return obj:GetFullName() end)
+        if not nameOk or type(name) ~= "string" or seen[name] then return end
+        seen[name] = true
+        queue[#queue + 1] = { obj = obj, name = name, depth = depth }
+    end
+    add(actor, 0)
+    add(component, 0)
+    local i = 1
+    while i <= #queue and i <= 24 do
+        local item = queue[i]
+        i = i + 1
+        names[#names + 1] = item.name
+        local kind = shelf.kind(item.name)
+        if kind and kind ~= "other" then
+            shelves[#shelves + 1] = item.obj
+        elseif item.depth < 4 then
+            local getters = {
+                function() return shelf.actorOwner(item.obj) end,
+                function() return item.obj:GetOwner() end,
+                function() return item.obj:GetOuter() end,
+                function() return item.obj:GetAttachParentActor() end,
+            }
+            for _, get in ipairs(getters) do
+                local ok, related = pcall(get)
+                if ok then add(related, item.depth + 1) end
+            end
+        end
+    end
+    assert(#shelves == 1, (#shelves == 0 and "no supported shelf found" or "ambiguous shelf target")
+        .. "; trace objects: " .. table.concat(names, " | "))
+    return shelves[1]
+end
+
 function M.target()
     local ue = require("UEHelpers")
     local controller = ue.GetPlayerController()
@@ -87,12 +126,11 @@ function M.target()
         color, color, 0), "no shelf in sight")
     local actor = hit.HitObjectHandle.ReferenceObject:Get()
     assert(valid(actor), "target unavailable")
-    local kind = shelf.kind(actor:GetFullName())
-    if kind == "other" then
-        actor = shelf.actorOwner(actor)
-    end
-    M.id(actor)
-    return actor
+    local component
+    pcall(function() component = hit.Component:Get() end)
+    local owner = resolveTarget(actor, component)
+    M.id(owner)
+    return owner
 end
 
 return M
