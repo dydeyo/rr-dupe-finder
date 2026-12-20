@@ -19,7 +19,8 @@ The in-game computer only tells you how many copies of one SKU you own at a time
 - Breaks every duplicated movie into **sellable / backstock / rented** so you know exactly what you can move.
 - Reports the world coordinates of every sellable copy so you can track them down.
 - Tells you how many extra copies you could sell in total (rented copies excluded — you can't sell those).
-- Read-only: never touches or modifies your save data.
+- Scanning is read-only and does not modify your save data.
+- Bulk sale of supported marked copies, enabled by default; see below.
 
 ## Roadmap
 
@@ -48,7 +49,7 @@ The in-game computer only tells you how many copies of one SKU you own at a time
 ## Usage
 
 1. Load a save with your store stocked.
-2. Press **F6** to scan. Each *extra* duplicate is marked in-world — by default a downward **arrow** hovers over each pile of duplicates, leaving one copy of each movie unmarked as your keeper, so you can sell everything marked and keep a complete, unique collection. Press **F6** again to refresh, or **F7** (or `rrdupe clear` in the UE4SS console) to remove all markers.
+2. Press **F6** to scan. An alert shows how many duplicates are selected. Each *extra* duplicate is marked in-world — by default a downward **arrow** hovers over each pile of duplicates, leaving one copy of each movie unmarked as your keeper, so you can sell everything marked and keep a complete, unique collection. Press **F6** again to refresh, or **F7** (or `rrdupe clear` in the UE4SS console) to remove all markers and clear the selection.
 3. Read the report.
 
 The report lists each duplicated movie by title (or its SKU if the title can't be read), its copy count, a breakdown of how many copies are sellable / in backstock / currently rented out, and the world coordinates of every sellable copy — with one copy of each marked `<- KEEP this one` (your keeper) and the rest being the extras to sell. It finishes with a total of how many extra copies you can sell (rented copies excluded). You can also trigger a scan by typing `rrdupe` in the UE4SS console.
@@ -59,7 +60,44 @@ Options live in `RR Dupe Finder\Scripts\config.lua`:
 - `MarkerStyle` — `"both"` (default), `"outline"` (box only), or `"beacon"` (arrow only).
 - `MinCopies` — how many copies counts as a duplicate (default 2).
 - `ScanKey` / `ClearKey` — scan (**F6**) and clear (**F7**) keys.
+- `SaleEnabled` — enable bulk sales (default `true`); set to `false` to disable the sell key.
+- `SellKey` — preview and confirm sales (default **F8**).
+- `GameSalePriceCents` — fixed payout per video game in cents (default `500`, or $5.00).
+- `IncludeStorageShelves` — include placed copies on back-storage cartridge shelves in
+  markers and bulk sales (default `false`).
+- `IncludeDisplayShelves` — include copies on display shelves (default `false`).
+- `IncludeNewReleases` — include copies on new-release shelves (default `false`).
 - `BeaconScale` / `BeaconZOffset` / `BeaconClusterRadius` — arrow size, hover height, and how aggressively nearby copies merge into one marker.
+
+### Bulk sale
+
+Back up your save first. This feature modifies inventory and money. Bulk sales of movies and
+games have been tried in-game; newly enabled display and new-release shelves need in-game testing.
+
+Close your store. Leave
+`KeepOneCopy` and `ExcludeRented` enabled. Press **F6** to scan, then **F8** to preview
+the number of copies and total payout in the UE4SS log and see a confirmation prompt.
+Press **F8** again to confirm and see the completed sale total;
+**F7** or a new scan cancels. Remove the separate RR Sale Trace and RR Single Trash Test
+mods first, because their keybindings conflict.
+
+If upgrading an older configuration, replace `ExperimentalSaleEnabled` with `SaleEnabled`.
+If a HUD notification cannot be displayed, the message and error are written to the UE4SS log.
+
+Display, new-release, and back-storage cartridge shelf copies remain in the report but
+are not marked or sold unless their respective `IncludeDisplayShelves`,
+`IncludeNewReleases`, or `IncludeStorageShelves` option is enabled. Test newly enabled
+shelf types on a disposable save first.
+
+Only marked, non-rented copies in supported `Shelf_Movie` or `Shelf_Game` containers, and
+optionally display, new-release, and `Storage_Cartridge` containers, are eligible. Held
+items, clearance-bin items, unsupported shelves, unplaced backstock, and unreadable states are
+skipped; check the log for reasons. A scan that could not read every cassette, a changed
+inventory, a changed price, or an open store prevents the sale. Movie payouts use the
+game's sale-price function; video games use `GameSalePriceCents`. This uses the game's
+trash-completion and money-change functions, not a customer transaction, so it may not
+update sale statistics or quests. If a sale stops partway through, check the log, inventory,
+and balance before retrying; an item can be removed without payment if an error occurs.
 
 ### Seeing the output
 
@@ -86,8 +124,7 @@ Detection covers every cassette currently loaded in the level. Copies still in t
 
 ## Compatibility
 
-- Does not modify save data.
-- Pure read-and-report; does not change game systems.
+- Scanning is read-only. Bulk sales change inventory and money.
 - Should not conflict with other UE4SS Lua mods.
 
 ## Development

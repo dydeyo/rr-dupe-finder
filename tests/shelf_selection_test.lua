@@ -1,0 +1,61 @@
+package.path = "RR Dupe Finder/Scripts/?.lua;" .. package.path
+
+local report = dofile("RR Dupe Finder/Scripts/report.lua")
+local markers = dofile("RR Dupe Finder/Scripts/marker_math.lua")
+local shelf = dofile("RR Dupe Finder/Scripts/shelf.lua")
+local keys, outlines, points, selected, messages
+
+local function actor(class)
+    local owner = { IsValid = function() return true end, GetFullName = function() return class .. " /Game/Shelf" end }
+    local container = { IsValid = function() return true end, GetOuter = function() return owner end }
+    return { ["Container where Pickup Actor is Stored"] = container }
+end
+
+local records = {
+    { sku = 1, x = 1, y = 1, z = 1, actor = actor("Shelf_Movie_4Row_01_C") },
+    { sku = 1, x = 2, y = 2, z = 2, actor = actor("Shelf_Movie-Display_5Row_01_C") },
+    { sku = 1, x = 3, y = 3, z = 3, actor = actor("Shelf_NewMovie_4Row_02_C") },
+}
+
+package.loaded.scan = { run = function() return records, 0, 0 end }
+package.loaded.report = report
+package.loaded.marker_math = markers
+package.loaded.shelf = shelf
+package.loaded.notice = { show = function(message) messages[#messages + 1] = message end }
+package.loaded.highlight = {
+    clear = function() end,
+    apply = function(actors, arrowPoints) outlines, points = actors, arrowPoints end,
+}
+package.loaded.sell = {
+    capture = function() return {} end,
+    prepare = function(actors) selected = actors; return { items = {}, rejected = {} } end,
+}
+Key = { F6 = 6, F7 = 7, F8 = 8 }
+function ExecuteInGameThread(f) f() end
+function RegisterKeyBind(key, f) keys[key] = f end
+function RegisterConsoleCommandHandler() end
+
+for _, choice in ipairs({
+    { display = false, new = false, count = 0 },
+    { display = true, new = false, count = 1 },
+    { display = false, new = true, count = 1 },
+    { display = true, new = true, count = 2 },
+}) do
+    keys, outlines, points, selected, messages = {}, nil, nil, nil, {}
+    package.loaded.config = {
+        ScanKey = "F6", ClearKey = "F7", SellKey = "F8", Modifiers = {},
+        KeepOneCopy = true, ExcludeRented = true, MinCopies = 2,
+        SaleEnabled = true, HighlightEnabled = true,
+        IncludeDisplayShelves = choice.display, IncludeNewReleases = choice.new,
+        BeaconClusterRadius = 0,
+    }
+    dofile("RR Dupe Finder/Scripts/main.lua")
+    keys[6]()
+    assert(messages[1] == choice.count .. " duplicates selected")
+    keys[8]()
+    assert(#outlines == choice.count and #points == choice.count and #selected == choice.count)
+    if choice.count == 1 then
+        assert(selected[1] == records[choice.display and 2 or 3].actor)
+    end
+end
+print("shelf selection tests passed")

@@ -2,6 +2,12 @@
 return {
     Debug            = false,   -- verbose logging (e.g. count of skipped/unreadable cassettes)
     ScanKey          = "F6",    -- resolved in main.lua via Key[ScanKey]
+    SaleEnabled      = true,    -- enable the bulk sale hotkey
+    SellKey          = "F8",    -- preview, then press again to confirm
+    GameSalePriceCents = 500,   -- fixed payout per video game, in cents
+    IncludeStorageShelves = false, -- include placed copies on back-storage cartridge shelves
+    IncludeDisplayShelves = false, -- include copies on display shelves
+    IncludeNewReleases = false, -- include copies on new-release shelves
     Modifiers        = {},      -- optional, e.g. { "CONTROL" }, resolved via ModifierKey[name]
     MinCopies        = 2,       -- flag SKUs owned in >= this many copies
     ExcludeRented    = true,    -- v3: don't label rented copies (you can't sell them)

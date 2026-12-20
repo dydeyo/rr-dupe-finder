@@ -24,7 +24,7 @@ function M.groupPoints(dupes, excludeRented)
     for _, g in ipairs(dupes or {}) do
         local sx, sy, maxz, cnt = 0, 0, nil, 0
         for _, p in ipairs(g.locs or {}) do
-            local skip = (p.rented and excludeRented) or p.keep
+            local skip = (p.rented and excludeRented) or p.keep or p.shelfExcluded
             if p.placed and not skip then
                 sx = sx + p.x
                 sy = sy + p.y
@@ -47,7 +47,7 @@ function M.copyPoints(dupes, excludeRented)
     local pts = {}
     for _, g in ipairs(dupes or {}) do
         for _, p in ipairs(g.locs or {}) do
-            local skip = (p.rented and excludeRented) or p.keep
+            local skip = (p.rented and excludeRented) or p.keep or p.shelfExcluded
             if p.placed and not skip then
                 pts[#pts + 1] = { x = p.x, y = p.y, z = p.z }
             end

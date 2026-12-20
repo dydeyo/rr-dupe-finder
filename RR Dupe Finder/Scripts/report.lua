@@ -90,6 +90,9 @@ function M.format(a)
         for i, p in ipairs(g.locs) do
             if p.rented then
                 lines[#lines + 1] = string.format("    #%d  rented (can't sell)", i)
+            elseif p.placed and p.shelfExcluded then
+                lines[#lines + 1] = string.format("    #%d  (%.1f, %.1f, %.1f)  <- excluded (%s)%s",
+                    i, p.x, p.y, p.z, p.shelfReason, p.keep and " (keeper)" or "")
             elseif p.placed and p.keep then
                 lines[#lines + 1] = string.format("    #%d  (%.1f, %.1f, %.1f)  <- KEEP this one", i, p.x, p.y, p.z)
             elseif p.placed then
@@ -102,6 +105,14 @@ function M.format(a)
     lines[#lines + 1] = string.format(
         "Total sellable extras: %d   (copies minus rented, minus one to keep, per duplicated SKU)",
         a.sellableExtras)
+    for _, g in ipairs(a.dupes) do
+        for _, p in ipairs(g.locs) do
+            if p.shelfExcluded then
+                lines[#lines + 1] = "Total above includes excluded shelf copies; see marked count for selected copies."
+                return lines
+            end
+        end
+    end
     return lines
 end
 

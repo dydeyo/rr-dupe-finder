@@ -1,0 +1,64 @@
+package.path = "RR Dupe Finder/Scripts/?.lua;" .. package.path
+
+local keys, messages, executed, failure, notificationFails, logs
+package.loaded.config = {
+    ScanKey = "F6", ClearKey = "F7", SellKey = "F9",
+    KeepOneCopy = true, ExcludeRented = true, SaleEnabled = true,
+}
+package.loaded.scan = { run = function() return {}, 0, 0 end }
+package.loaded.report = { analyze = function() return { dupes = {} } end, format = function() return {} end }
+package.loaded.highlight = { clear = function() end }
+package.loaded.marker_math = {}
+package.loaded.shelf = {}
+package.loaded.notice = { show = function(message)
+    if notificationFails then error("HUD unavailable") end
+    messages[#messages + 1] = message
+end }
+package.loaded.sell = {
+    capture = function() return {} end,
+    prepare = function()
+        return { items = { { sku = 1, cents = 125, name = "test" } }, rejected = {}, total = 125 }
+    end,
+    execute = function() executed = executed + 1; return 1, 125, failure end,
+}
+Key = { F6 = 6, F7 = 7, F9 = 9 }
+function ExecuteInGameThread(f) f() end
+function RegisterKeyBind(key, f) keys[key] = f end
+function RegisterConsoleCommandHandler() end
+local realPrint = print
+print = function(line) logs[#logs + 1] = line end
+
+keys, messages, executed, logs = {}, {}, 0, {}
+dofile("RR Dupe Finder/Scripts/main.lua")
+keys[6]()
+assert(messages[1] == "0 duplicates selected")
+keys[9]()
+assert(messages[2] == "Press F9 again to sell all duplicate copies" and executed == 0)
+keys[9]()
+assert(messages[3] == "Sold 1 duplicates for $1.25" and executed == 1)
+
+keys[6]()
+keys[9]()
+failure = "destruction failed"
+keys[9]()
+assert(messages[6]:find("Sale stopped after 1 duplicates", 1, true) and executed == 2)
+keys[7]()
+assert(messages[7] == "Selection cleared")
+
+package.loaded.sell.capture = function() error("incomplete scan") end
+keys[6]()
+assert(messages[8] == "Scan complete, but sales are unavailable. Check the log.")
+package.loaded.sell.capture = function() return {} end
+
+failure, notificationFails = nil, true
+keys[6]()
+keys[9]()
+keys[9]()
+assert(executed == 3 and logs[#logs]:find("HUD notification failed", 1, true))
+
+package.loaded.config.SaleEnabled = false
+keys = {}
+dofile("RR Dupe Finder/Scripts/main.lua")
+assert(keys[9] == nil)
+print = realPrint
+print("sale alert tests passed")
