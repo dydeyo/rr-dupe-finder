@@ -25,11 +25,12 @@ package.loaded.exclusions = {
     install = function() end,
     load = function() return {}, "test-save" end,
     isExcluded = function() return false end,
+    markerPoints = function() return {}, {} end,
 }
 package.loaded.notice = { show = function(message) messages[#messages + 1] = message end }
 package.loaded.highlight = {
     clear = function() end,
-    apply = function(actors, arrowPoints) outlines, points = actors, arrowPoints end,
+    apply = function(actors, arrowPoints) outlines, points = actors, arrowPoints; return 0, 0, 0 end,
 }
 package.loaded.sell = {
     capture = function() return {} end,

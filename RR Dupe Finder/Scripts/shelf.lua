@@ -34,4 +34,23 @@ function M.actorKind(cart)
     return M.kind(owner:GetFullName())
 end
 
+function M.markerPoint(owner)
+    local slots = owner["All Selve Containers"]
+    assert(slots, "shelf slots unavailable")
+    local sx, sy, maxz, count = 0, 0, nil, 0
+    local function finite(value)
+        return type(value) == "number" and value == value and math.abs(value) < 10000000
+    end
+    slots:ForEach(function(_, element)
+        local slot = element:get()
+        if not slot or not slot:IsValid() then return end
+        local loc = slot:K2_GetComponentLocation()
+        assert(loc and finite(loc.X) and finite(loc.Y) and finite(loc.Z), "shelf slot position unavailable")
+        sx, sy, count = sx + loc.X, sy + loc.Y, count + 1
+        maxz = maxz and math.max(maxz, loc.Z) or loc.Z
+    end)
+    assert(count > 0, "shelf has no readable slots")
+    return { x = sx / count, y = sy / count, z = maxz }
+end
+
 return M

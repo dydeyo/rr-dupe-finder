@@ -86,17 +86,17 @@ local function spawnShell(world, gs, kml, smaClass, meshObj, matObj, loc, rot, s
     return a
 end
 
--- apply(outlineActors, beaconPoints): spawn the configured marker(s).
+-- apply(outlineActors, beaconPoints, excludedPoints): spawn the configured marker(s).
 --   outlineActors — live cassette actors to outline per-box (placed sellable extras).
 --   beaconPoints  — { {x,y,z}, ... } one hover point per duplicated movie (marker_math.groupPoints).
--- Returns (outlineCount, beaconCount). Caller (main) must be on the game thread.
-function M.apply(outlineActors, beaconPoints)
+-- Returns (outlineCount, beaconCount, excludedCount). Caller must be on the game thread.
+function M.apply(outlineActors, beaconPoints, excludedPoints)
     local world = UEHelpers.GetWorld()
     local gs    = UEHelpers.GetGameplayStatics()
     local kml   = UEHelpers.GetKismetMathLibrary()
-    if not (world and gs and kml) then return 0, 0 end
+    if not (world and gs and kml) then return 0, 0, 0 end
     local smaClass = StaticFindObject(SMA_CLASS)
-    if not valid(smaClass) then return 0, 0 end
+    if not valid(smaClass) then return 0, 0, 0 end
     local which = markerMath.markersFor(Config.MarkerStyle)
     local outlines, beacons = 0, 0
 
@@ -160,7 +160,27 @@ function M.apply(outlineActors, beaconPoints)
         end
     end
 
-    return outlines, beacons
+    local excludedCount = 0
+    if excludedPoints and #excludedPoints > 0 then
+        local mesh = resolveAsset({ BEACON_MESHES[1] }, "excluded arrow mesh")
+        local mat = resolveAsset(BEACON_MATS, "excluded arrow material")
+        if valid(mesh) then
+            local okRot, rot = pcall(function() return kml:MakeRotator(0, 0, 0) end)
+            if not okRot or not rot then rot = { Pitch = 0, Yaw = 0, Roll = 0 } end
+            for _, pt in ipairs(excludedPoints) do
+                local ok, err = pcall(function()
+                    local loc = { X = pt.x, Y = pt.y, Z = pt.z + (Config.BeaconZOffset or 20) }
+                    local a = spawnShell(world, gs, kml, smaClass, mesh, mat, loc, rot, Config.BeaconScale or 0.08)
+                    assert(a, "spawn failed")
+                    spawned[#spawned + 1] = a
+                    excludedCount = excludedCount + 1
+                end)
+                if not ok then log("Excluded shelf marker failed: " .. tostring(err)) end
+            end
+        end
+    end
+
+    return outlines, beacons, excludedCount
 end
 
 -- clear(): destroy ONLY the markers we spawned (tracked in `spawned`).

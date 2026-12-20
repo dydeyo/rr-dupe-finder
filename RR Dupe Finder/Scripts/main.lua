@@ -80,17 +80,24 @@ local function runScan()
     if Config.Debug and skipped > 0 then
         log(string.format("(debug) skipped %d cassette(s) with unreadable SKU", skipped))
     end
+    local markerFailed = false
     if Config.HighlightEnabled then
         local moviePoints   = markerMath.groupPoints(analysis.dupes, Config.ExcludeRented)  -- (count of duplicated movies)
         local copyPts       = markerMath.copyPoints(analysis.dupes, Config.ExcludeRented)   -- every sellable copy position
         local arrowPoints   = markerMath.clusterPoints(copyPts, Config.BeaconClusterRadius) -- one arrow per physical pile
-        highlight.apply(outlineActors, arrowPoints)
+        local excludedPoints, warnings = exclusions.markerPoints(excluded)
+        for _, warning in ipairs(warnings) do log(warning) end
+        local _, _, excludedCount = highlight.apply(outlineActors, arrowPoints, excludedPoints)
+        markerFailed = #warnings > 0 or excludedCount ~= #excludedPoints
+        if markerFailed then log("Some excluded shelf markers could not be displayed.") end
         local kept = Config.KeepOneCopy ~= false and ", one of each kept" or ""
         log(string.format("Marked %d duplicated title(s) — %d extra copy(ies)%s. Press %s to refresh or 'rrdupe clear' to clear.",
             #moviePoints, #outlineActors, kept, Config.ScanKey))
     end
     if saleScanFailed then
         notify("Scan complete, but sales are unavailable. Check the log.")
+    elseif markerFailed then
+        notify("Scan complete, but some shelf markers are unavailable. Check the log.")
     else
         notify(string.format("%d duplicates selected", #outlineActors))
     end

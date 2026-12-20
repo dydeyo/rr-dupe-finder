@@ -60,7 +60,8 @@ successfully saves; exiting without saving discards changes. They are stored sep
 save in files in the mod's `Scripts` folder, not inside the game's save file, so keep those
 files alongside any save backups. They identify shelves by class, position
 and rotation: if a shelf is moved or replaced, check its exclusion and toggle it again.
-Excluded duplicate copies are identified in the log, but are not outlined in red.
+On an **F6** scan, excluded shelves get an upward arrow; duplicate markers point downward.
+**F7** clears both kinds of marker.
 
 The report lists each duplicated movie by title (or its SKU if the title can't be read), its copy count, a breakdown of how many copies are sellable / in backstock / currently rented out, and the world coordinates of every sellable copy — with one copy of each marked `<- KEEP this one` (your keeper) and the rest being the extras to sell. It finishes with a total of how many extra copies you can sell (rented copies excluded). You can also trigger a scan by typing `rrdupe` in the UE4SS console.
 

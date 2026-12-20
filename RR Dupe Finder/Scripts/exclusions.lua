@@ -148,6 +148,39 @@ function M.isExcluded(owner, entries)
     return entries[M.id(owner)] == true
 end
 
+function M.markerPoints(entries)
+    local classes, found, points, warnings = {}, {}, {}, {}
+    for id in pairs(entries) do
+        local class = assert(id:match("^(%S+) "), "invalid excluded shelf ID")
+        classes[class] = true
+    end
+    for class in pairs(classes) do
+        local ok, actors = pcall(FindAllOf, class)
+        if not ok then
+            warnings[#warnings + 1] = "Cannot find " .. class .. ": " .. tostring(actors)
+        else
+            for _, actor in pairs(actors or {}) do
+                local readOk, id = pcall(M.id, actor)
+                if not readOk then
+                    warnings[#warnings + 1] = "Cannot identify " .. class .. ": " .. tostring(id)
+                elseif entries[id] then
+                    found[id] = true
+                    local pointOk, point = pcall(shelf.markerPoint, actor)
+                    if pointOk then
+                        points[#points + 1] = point
+                    else
+                        warnings[#warnings + 1] = "Cannot mark " .. id .. ": " .. tostring(point)
+                    end
+                end
+            end
+        end
+    end
+    for id in pairs(entries) do
+        if not found[id] then warnings[#warnings + 1] = "Excluded shelf not found: " .. id end
+    end
+    return points, warnings
+end
+
 local function resolveTarget(actor, component)
     local queue, seen, names, shelves = {}, {}, {}, {}
     local function add(obj, depth)

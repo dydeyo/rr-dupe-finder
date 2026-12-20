@@ -2,7 +2,7 @@ package.path = "RR Dupe Finder/Scripts/?.lua;" .. package.path
 local report = require("report")
 local markers = require("marker_math")
 local shelf = require("shelf")
-local keys, messages, outlines, points, selected = {}, {}, nil, nil, nil
+local keys, messages, outlines, points, excludedPoints, selected = {}, {}, nil, nil, nil, nil
 local owner = { IsValid = function() return true end,
     GetFullName = function() return "Shelf_Movie_4Row_01_C /Game/Shelf" end }
 local container = { IsValid = function() return true end, GetOuter = function() return owner end }
@@ -26,10 +26,11 @@ package.loaded.exclusions = {
     id = function() return "shelf" end,
     isExcluded = function() return entries.shelf == true end,
     stage = function(_, value) entries = value end,
+    markerPoints = function() return entries.shelf and { { x = 1, y = 2, z = 3 } } or {}, {} end,
 }
 package.loaded.notice = { show = function(m) messages[#messages + 1] = m end }
 package.loaded.highlight = { clear = function() end,
-    apply = function(a, p) outlines, points = a, p end }
+    apply = function(a, p, e) outlines, points, excludedPoints = a, p, e; return #a, #p, #e end }
 package.loaded.sell = {
     capture = function() return {} end,
     prepare = function(a) selected = a; return { items = {}, rejected = {} } end,
@@ -41,14 +42,23 @@ function RegisterConsoleCommandHandler() end
 dofile("RR Dupe Finder/Scripts/main.lua")
 keys[6]()
 assert(#outlines == 1 and #points == 1)
+assert(#excludedPoints == 0)
 keys[9]()
 assert(entries.shelf and messages[#messages]:find("excluded", 1, true))
 keys[8]()
 assert(not selected and messages[#messages]:find("failed", 1, true))
+local stocked = records
+records = {}
 keys[6]()
 assert(#outlines == 0 and #points == 0)
+assert(#excludedPoints == 1)
 keys[9]()
 assert(not entries.shelf and messages[#messages]:find("included", 1, true))
+records = stocked
 keys[6]()
 assert(#outlines == 1 and #points == 1)
+assert(#excludedPoints == 0)
+package.loaded.exclusions.markerPoints = function() return {}, { "missing shelf" } end
+keys[6]()
+assert(messages[#messages]:find("shelf markers are unavailable", 1, true))
 print("exclusion selection tests passed")
