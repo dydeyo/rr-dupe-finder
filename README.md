@@ -55,8 +55,10 @@ The in-game computer only tells you how many copies of one SKU you own at a time
 
 Look at a supported shelf (or a cassette on it) and press **F9** to exclude it; press
 **F9** again to include it. This clears the current selection and any sale preview; press
-**F6** to scan again. Exclusions are stored separately per save in files in the mod's
-`Scripts` folder and survive restarting the game. They identify shelves by class, position
+**F6** to scan again. Exclusions take effect immediately but are only saved when the game
+successfully saves; exiting without saving discards changes. They are stored separately per
+save in files in the mod's `Scripts` folder, not inside the game's save file, so keep those
+files alongside any save backups. They identify shelves by class, position
 and rotation: if a shelf is moved or replaced, check its exclusion and toggle it again.
 Excluded duplicate copies are identified in the log, but are not outlined in red.
 

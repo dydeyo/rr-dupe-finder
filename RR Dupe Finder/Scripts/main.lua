@@ -16,6 +16,16 @@ local function notify(message)
     if not ok then log("HUD notification failed: " .. tostring(err) .. " | " .. message) end
 end
 local selected, scanSnapshot, preview, scanExclusions, scanExclusionPath
+local saveHookOk, saveHookErr = pcall(exclusions.install, function()
+    log("Saved shelf exclusions with the game.")
+    ExecuteInGameThread(function() notify("Shelf exclusions saved.") end)
+end, function(err)
+    log("Could not save shelf exclusions: " .. tostring(err))
+    ExecuteInGameThread(function() notify("Shelf exclusions could not be saved. Check the log.") end)
+end, function()
+    selected, scanSnapshot, preview, scanExclusions, scanExclusionPath = nil, nil, nil, nil, nil
+end)
+if not saveHookOk then log("Shelf save hook unavailable: " .. tostring(saveHookErr)) end
 
 -- Live actors of every EXTRA copy to mark for selling: placed, not rented (unless the player opts
 -- in), and not the keeper. `keep` is set by report.analyze when Config.KeepOneCopy — it leaves one
@@ -173,8 +183,9 @@ local function onExcludeShelf()
             local entries, path = exclusions.load()
             local excluded = not entries[id]
             entries[id] = excluded or nil
-            exclusions.save(path, entries)
-            local message = excluded and "Shelf excluded. Rescan to refresh." or "Shelf included. Rescan to refresh."
+            assert(saveHookOk, "game save hook unavailable: " .. tostring(saveHookErr))
+            exclusions.stage(path, entries)
+            local message = excluded and "Shelf excluded. Save the game to keep." or "Shelf included. Save the game to keep."
             log(message .. " " .. id)
             notify(message)
         end)

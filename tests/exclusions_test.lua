@@ -4,7 +4,8 @@ local exclusions = require("exclusions")
 local slot = "rrdupe-test-" .. tostring(os.time())
 local modes
 FindAllOf = function()
-    return modes or { { IsValid = function() return true end, ["Save Slot Name"] = slot } }
+    return modes or { { IsValid = function() return true end, GetAddress = function() return 1 end,
+        ["Save Slot Name"] = slot } }
 end
 local function owner(x, yaw)
     return {
@@ -24,9 +25,11 @@ local _, wrappedPath = exclusions.load()
 assert(wrappedPath == path)
 slot = originalSlot
 modes = {
-    { IsValid = function() return true end, GetFullName = function() return "Core_Gamemode_C stale" end,
+    { IsValid = function() return true end, GetAddress = function() return 1 end,
+        GetFullName = function() return "Core_Gamemode_C stale" end,
         ["Save Slot Name"] = "" },
-    { IsValid = function() return true end, ["Save Slot Name"] = slot },
+    { IsValid = function() return true end, GetAddress = function() return 2 end,
+        ["Save Slot Name"] = slot },
 }
 local _, activePath = exclusions.load()
 assert(activePath == path)
@@ -39,18 +42,57 @@ modes[1]["Save Slot Name"] = ""
 local unavailable, diagnostic = pcall(exclusions.load)
 assert(not unavailable and diagnostic:find("string (empty)", 1, true))
 modes = nil
+exclusions.load()
 entries[exclusions.id(first)] = true
-exclusions.save(path, entries)
+exclusions.stage(path, entries)
 local loaded = exclusions.load()
 assert(exclusions.isExcluded(first, loaded))
 assert(not exclusions.isExcluded(other, loaded))
+exclusions.reset()
+assert(not exclusions.isExcluded(first, (exclusions.load())))
+exclusions.stage(path, entries)
+assert(not exclusions.commitSaved("another-save", true))
+assert(not pcall(exclusions.commitSaved, slot, false))
+exclusions.reset()
+assert(not exclusions.isExcluded(first, (exclusions.load())))
+exclusions.stage(path, entries)
+assert(exclusions.commitSaved(slot, true))
+exclusions.reset()
+assert(exclusions.isExcluded(first, (exclusions.load())))
 slot = slot .. "-other"
 assert(not next((exclusions.load())))
 slot = slot:sub(1, -7)
 local f = assert(io.open(path, "w"))
 assert(f:write("RRDUPE-EXCLUSIONS-1\nbad entry\nEND\n"))
 assert(f:close())
+exclusions.reset()
 assert(not pcall(exclusions.load))
+assert(os.remove(path))
+
+local saveHook, mapHook, saved, saveError, reset = nil, nil, 0, nil, 0
+function RegisterHook(name, pre, post)
+    assert(name == "/Script/Engine.GameplayStatics:SaveGameToSlot")
+    saveHook = post
+    return 1, 2
+end
+function RegisterLoadMapPostHook(callback) mapHook = callback end
+exclusions.install(function() saved = saved + 1 end, function(err) saveError = err end,
+    function() reset = reset + 1 end)
+local pending = exclusions.load()
+pending[exclusions.id(first)] = true
+exclusions.stage(path, pending)
+local function param(value) return { get = function() return value end } end
+saveHook(nil, param(false), nil, param(slot))
+assert(saveError and saved == 0)
+saveError = nil
+saveHook(nil, param(true), nil, param({ ToString = function() return "another-save" end }))
+assert(saved == 0 and not saveError)
+saveHook(nil, param(true), nil, param({ ToString = function() return slot end }))
+assert(saved == 1 and not saveError)
+pending[exclusions.id(first)] = nil
+exclusions.stage(path, pending)
+mapHook()
+assert(reset == 1 and exclusions.isExcluded(first, (exclusions.load())))
 assert(os.remove(path))
 
 local cart = { IsValid = function() return true end,

@@ -22,6 +22,7 @@ package.loaded.report = report
 package.loaded.marker_math = markers
 package.loaded.shelf = shelf
 package.loaded.exclusions = {
+    install = function() end,
     load = function() return {}, "test-save" end,
     isExcluded = function() return false end,
 }

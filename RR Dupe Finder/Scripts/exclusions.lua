@@ -4,6 +4,7 @@ local M = {}
 local source = debug.getinfo(1, "S").source
 assert(source:sub(1, 1) == "@", "cannot locate exclusion files")
 local directory = assert(source:sub(2):match("^(.*)[/\\][^/\\]+$"), "cannot locate Scripts directory")
+local active
 
 local function valid(obj)
     return obj and obj:IsValid()
@@ -11,7 +12,7 @@ end
 
 local function savePath()
     local modes = FindAllOf("Core_Gamemode_C") or {}
-    local slot, details = nil, {}
+    local slot, mode, details = nil, nil, {}
     for _, gm in pairs(modes) do
         if valid(gm) then
             local nameOk, name = pcall(function() return gm:GetFullName() end)
@@ -24,7 +25,9 @@ local function savePath()
             end
             if type(value) == "string" and value ~= "" then
                 assert(not slot or slot == value, "multiple active save slot names; cannot choose safely")
-                slot = value
+                assert(not mode or mode:GetAddress() == gm:GetAddress(),
+                    "multiple game modes for the active save; cannot choose safely")
+                slot, mode = value, gm
             else
                 details[#details + 1] = (nameOk and tostring(name) or "<unknown game mode>")
                     .. ": " .. valueType .. (value == "" and " (empty)" or "")
@@ -35,7 +38,8 @@ local function savePath()
     assert(slot, "save slot name unavailable; game modes: "
         .. (#details > 0 and table.concat(details, " | ") or "none found"))
     local encoded = slot:gsub(".", function(c) return string.format("%02x", c:byte()) end)
-    return directory .. package.config:sub(1, 1) .. "excluded-shelves-" .. encoded .. ".txt"
+    return directory .. package.config:sub(1, 1) .. "excluded-shelves-" .. encoded .. ".txt",
+        slot, mode:GetAddress()
 end
 
 function M.id(owner)
@@ -53,11 +57,10 @@ function M.id(owner)
         rounded(loc.X), rounded(loc.Y), rounded(loc.Z), rounded(rot.Yaw))
 end
 
-function M.load()
-    local path = savePath()
+local function readFile(path)
     local f, err, code = io.open(path, "r")
     if not f then
-        if code == 2 then return {}, path end
+        if code == 2 then return {} end
         error("cannot read exclusions: " .. tostring(err))
     end
     local data = assert(f:read("*a"))
@@ -71,10 +74,10 @@ function M.load()
         assert(not result[line], "duplicate shelf entry")
         result[line] = true
     end
-    return result, path
+    return result
 end
 
-function M.save(path, entries)
+local function writeFile(path, entries)
     local lines = {}
     for id in pairs(entries) do lines[#lines + 1] = id end
     table.sort(lines)
@@ -84,6 +87,60 @@ function M.save(path, entries)
         #lines > 0 and "\n" or "", "END\n")
     local closed, closeErr = f:close()
     assert(ok and closed, "cannot save exclusions: " .. tostring(writeErr or closeErr))
+end
+
+local function copy(entries)
+    local result = {}
+    for id in pairs(entries) do result[id] = true end
+    return result
+end
+
+function M.load()
+    local path, slot, mode = savePath()
+    if not active or active.path ~= path or active.mode ~= mode then
+        active = { path = path, slot = slot, mode = mode, entries = readFile(path), dirty = false }
+    end
+    return copy(active.entries), path
+end
+
+function M.stage(path, entries)
+    assert(active and active.path == path, "save changed; rescan before excluding shelves")
+    active.entries = copy(entries)
+    active.dirty = true
+end
+
+function M.commitSaved(slot, success)
+    assert(type(success) == "boolean", "game save result unavailable")
+    assert(type(slot) == "string" and slot ~= "", "saved slot name unavailable")
+    if not success and active and active.slot == slot and active.dirty then
+        error("game save failed; shelf exclusions were not saved")
+    end
+    if not success or not active or active.slot ~= slot or not active.dirty then return false end
+    writeFile(active.path, active.entries)
+    active.dirty = false
+    return true
+end
+
+function M.reset()
+    active = nil
+end
+
+function M.install(onSaved, onError, onReset)
+    local function onSave(_, resultParam, _, slotParam)
+        if not active or not active.dirty then return end
+        local ok, err = pcall(function()
+            local result, slot = resultParam:get(), slotParam:get()
+            if type(slot) ~= "string" and slot ~= nil then slot = slot:ToString() end
+            if M.commitSaved(slot, result) then onSaved() end
+        end)
+        if not ok then onError(err) end
+    end
+    RegisterLoadMapPostHook(function()
+        M.reset()
+        onReset()
+    end)
+    local preId, postId = RegisterHook("/Script/Engine.GameplayStatics:SaveGameToSlot", function() end, onSave)
+    assert(type(preId) == "number" and type(postId) == "number", "game save hook registration failed")
 end
 
 function M.isExcluded(owner, entries)

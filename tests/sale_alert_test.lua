@@ -10,7 +10,7 @@ package.loaded.report = { analyze = function() return { dupes = {} } end, format
 package.loaded.highlight = { clear = function() end }
 package.loaded.marker_math = {}
 package.loaded.shelf = {}
-package.loaded.exclusions = { load = function() return {}, "test-save" end }
+package.loaded.exclusions = { install = function() end, load = function() return {}, "test-save" end }
 package.loaded.notice = { show = function(message)
     if notificationFails then error("HUD unavailable") end
     messages[#messages + 1] = message

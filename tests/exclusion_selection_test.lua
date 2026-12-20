@@ -20,11 +20,12 @@ package.loaded.config = {
 package.loaded.scan = { run = function() return records, 0, 0 end }
 package.loaded.report, package.loaded.marker_math, package.loaded.shelf = report, markers, shelf
 package.loaded.exclusions = {
+    install = function() end,
     load = function() return entries, "save" end,
     target = function() return owner end,
     id = function() return "shelf" end,
     isExcluded = function() return entries.shelf == true end,
-    save = function(_, value) entries = value end,
+    stage = function(_, value) entries = value end,
 }
 package.loaded.notice = { show = function(m) messages[#messages + 1] = m end }
 package.loaded.highlight = { clear = function() end,
