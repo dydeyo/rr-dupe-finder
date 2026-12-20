@@ -2,8 +2,9 @@ package.path = "RR Dupe Finder/Scripts/?.lua;" .. package.path
 
 local exclusions = require("exclusions")
 local slot = "rrdupe-test-" .. tostring(os.time())
-FindFirstOf = function()
-    return { IsValid = function() return true end, ["Save Slot Name"] = slot }
+local modes
+FindAllOf = function()
+    return modes or { { IsValid = function() return true end, ["Save Slot Name"] = slot } }
 end
 local function owner(x, yaw)
     return {
@@ -17,6 +18,27 @@ local first, other = owner(1, 0), owner(1, 180)
 assert(exclusions.id(first) ~= exclusions.id(other))
 local entries, path = exclusions.load()
 assert(not next(entries))
+local originalSlot = slot
+slot = { ToString = function() return originalSlot end }
+local _, wrappedPath = exclusions.load()
+assert(wrappedPath == path)
+slot = originalSlot
+modes = {
+    { IsValid = function() return true end, GetFullName = function() return "Core_Gamemode_C stale" end,
+        ["Save Slot Name"] = "" },
+    { IsValid = function() return true end, ["Save Slot Name"] = slot },
+}
+local _, activePath = exclusions.load()
+assert(activePath == path)
+modes[2]["Save Slot Name"] = "another-save"
+modes[1]["Save Slot Name"] = slot
+local ambiguous, ambiguity = pcall(exclusions.load)
+assert(not ambiguous and ambiguity:find("multiple active save slot names", 1, true))
+modes[2]["Save Slot Name"] = nil
+modes[1]["Save Slot Name"] = ""
+local unavailable, diagnostic = pcall(exclusions.load)
+assert(not unavailable and diagnostic:find("string (empty)", 1, true))
+modes = nil
 entries[exclusions.id(first)] = true
 exclusions.save(path, entries)
 local loaded = exclusions.load()

@@ -10,10 +10,30 @@ local function valid(obj)
 end
 
 local function savePath()
-    local gm = FindFirstOf("Core_Gamemode_C")
-    assert(valid(gm), "game mode unavailable")
-    local slot = gm["Save Slot Name"]
-    assert(type(slot) == "string" and slot ~= "", "save slot name unavailable")
+    local modes = FindAllOf("Core_Gamemode_C") or {}
+    local slot, details = nil, {}
+    for _, gm in pairs(modes) do
+        if valid(gm) then
+            local nameOk, name = pcall(function() return gm:GetFullName() end)
+            local ok, value = pcall(function() return gm["Save Slot Name"] end)
+            local valueType = ok and type(value) or "read error"
+            if ok and value ~= nil and type(value) ~= "string" then
+                local converted, text = pcall(function() return value:ToString() end)
+                value = converted and text or nil
+                if not converted then valueType = valueType .. " (ToString failed: " .. tostring(text) .. ")" end
+            end
+            if type(value) == "string" and value ~= "" then
+                assert(not slot or slot == value, "multiple active save slot names; cannot choose safely")
+                slot = value
+            else
+                details[#details + 1] = (nameOk and tostring(name) or "<unknown game mode>")
+                    .. ": " .. valueType .. (value == "" and " (empty)" or "")
+                    .. (not ok and " (" .. tostring(value) .. ")" or "")
+            end
+        end
+    end
+    assert(slot, "save slot name unavailable; game modes: "
+        .. (#details > 0 and table.concat(details, " | ") or "none found"))
     local encoded = slot:gsub(".", function(c) return string.format("%02x", c:byte()) end)
     return directory .. package.config:sub(1, 1) .. "excluded-shelves-" .. encoded .. ".txt"
 end
