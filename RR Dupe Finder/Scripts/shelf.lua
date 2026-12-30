@@ -6,6 +6,7 @@ function M.kind(fullName)
     local class = fullName:match("^(%S+) ")
     if not class then return nil end
     if class == "Storage_Cartridge_C" then return "storage" end
+    if class == "ClearanceBin_Base_C" then return "sales bin" end
     if class:match("^Shelf_NewMovie_") or class:match("^Shelf_New%-Game_") then return "new release" end
     if (class:match("^Shelf_Movie") or class:match("^Shelf_Game"))
         and class:find("Display", 1, true) then return "display" end
@@ -18,6 +19,7 @@ function M.exclusion(kind, options)
     if kind == "storage" and options.IncludeStorageShelves ~= true then return "storage shelf" end
     if kind == "display" and options.IncludeDisplayShelves ~= true then return "display shelf" end
     if kind == "new release" and options.IncludeNewReleases ~= true then return "new-release shelf" end
+    if kind == "sales bin" and options.IncludeSalesBin ~= true then return "sales bin" end
 end
 
 function M.actorOwner(cart)
