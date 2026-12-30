@@ -50,8 +50,8 @@ function M.run()
     for _, cart in pairs(carts) do
         local ok = pcall(function()
             if not sku.isCartridge(cart) then return end
-            local shopOk, shop = pcall(shelf.isShopStock, cart)
-            if shopOk and shop then return end
+            local checkOk, ignored = pcall(shelf.isIgnored, cart)
+            if checkOk and ignored then return end
             local s = sku.read(cart)
             if not s then skipped = skipped + 1; return end
             local loc = cart:K2_GetActorLocation()

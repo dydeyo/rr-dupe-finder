@@ -45,7 +45,8 @@ local function stocked(class)
 end
 
 function FindAllOf()
-    return { stocked("MovieDisplay_C"), stocked("Electronics-GameDisplay_C"), stocked("Shelf_Movie_5Row_02_C") }
+    return { stocked("MovieDisplay_C"), stocked("Electronics-GameDisplay_C"), stocked("DropBox_C"),
+        stocked("Shelf_Movie_5Row_02_C") }
 end
 
 local records, skipped, errors = scan.run()
