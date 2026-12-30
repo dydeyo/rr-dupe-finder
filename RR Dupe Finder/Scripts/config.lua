@@ -6,7 +6,7 @@ return {
     SaleEnabled      = false,    -- enable the bulk sale hotkey. Expirimental as there are still bugs present.
     SellKey          = "F8",    -- preview, then press again to confirm
     GameSalePriceCents = 500,   -- fixed payout per video game, in cents
-    IncludeStorageShelves = false, -- include placed copies on back-storage cartridge shelves
+    IncludeStorageShelves = true, -- include placed copies on back-storage cartridge shelves, on by default
     IncludeDisplayShelves = false, -- include copies on display shelves
     IncludeNewReleases = false, -- include copies on new-release shelves
     Modifiers        = {},      -- optional, e.g. { "CONTROL" }, resolved via ModifierKey[name]
