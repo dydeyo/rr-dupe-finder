@@ -133,6 +133,13 @@ local function onSell()
         local ok, err = pcall(function()
             assert(Config.KeepOneCopy ~= false, "enable KeepOneCopy before selling")
             assert(Config.ExcludeRented ~= false, "enable ExcludeRented before selling")
+            local listed, slotted = sell.pendingReturns()
+            if listed > 0 or slotted > 0 then
+                preview = nil
+                log(string.format("Sales blocked: returns pending (%d listed, %d in slots).", listed, slotted))
+                notify("All returns must be finished before you can sell.")
+                return
+            end
             assert(selected and scanSnapshot, "scan first")
             local currentExclusions, path = exclusions.load()
             assert(path == scanExclusionPath, "save changed; rescan before selling")

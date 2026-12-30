@@ -87,6 +87,9 @@ Options live in `RR Dupe Finder\Scripts\config.lua`:
 Back up your save first. This feature modifies inventory and money. Bulk sales of movies and
 games have been tried in-game; newly enabled display and new-release shelves need in-game testing.
 
+Finish all returns first: while the return station holds any, selling is blocked with an
+on-screen prompt.
+
 Close your store. Leave
 `KeepOneCopy` and `ExcludeRented` enabled. Press **F6** to scan, then **F8** to preview
 the number of copies and total payout in the UE4SS log and see a confirmation prompt.

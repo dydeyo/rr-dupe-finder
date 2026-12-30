@@ -47,8 +47,18 @@ function FindFirstOf(name)
     if name == "TrashCan_Counter-Interior_C" then return trash end
     if name == "Core_Gamemode_C" then return money end
 end
+local listedReturns, slotted = 0, nil
+local dropBox = object({
+    GetFullName = function() return "DropBox_C test" end,
+    ["Inventory of DropBox"] = { GetArrayNum = function() return listedReturns end },
+    ["All Selve Containers"] = { ForEach = function(_, callback)
+        local container = object({ ["Object owning of this container"] = slotted })
+        callback(1, { get = function() return container end })
+    end },
+})
 function FindAllOf(name)
     if name == "OpenSign_C" then return { sign } end
+    if name == "DropBox_C" then return { dropBox } end
 end
 
 local destroyPath = "/Game/VideoStore/asset/prop/vhs/Cartridge_Base.Cartridge_Base_C:ReceiveDestroyed"
@@ -218,6 +228,20 @@ do
     assert(movie.invalid and not game.invalid and money.Money == 2300)
     assert(sold == 1 and cents == 1300 and failure ~= nil)
     assert(logs[#logs]:find("STOPPED after 1", 1, true))
+end
+
+do
+    local movie, _, initial = setup()
+    local preview = sell.prepare({ movie }, 500, initial)
+    for _, pending in ipairs({ { 9, nil }, { 0, object({}) } }) do
+        listedReturns, slotted = pending[1], pending[2]
+        assert(not pcall(sell.prepare, { movie }, 500, initial))
+        assert(not pcall(sell.execute, preview, function() end))
+        assert(not movie.invalid and money.Money == 1000)
+    end
+    listedReturns, slotted, dropBox.invalid = 0, nil, true
+    assert(not pcall(sell.prepare, { movie }, 500, initial))
+    dropBox.invalid = false
 end
 
 print("sell tests passed")

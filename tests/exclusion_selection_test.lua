@@ -32,6 +32,7 @@ package.loaded.notice = { show = function(m) messages[#messages + 1] = m end }
 package.loaded.highlight = { clear = function() end,
     apply = function(a, p, e) outlines, points, excludedPoints = a, p, e; return #a, #p, #e end }
 package.loaded.sell = {
+    pendingReturns = function() return 0, 0 end,
     capture = function() return {} end,
     prepare = function(a) selected = a; return { items = {}, rejected = {} } end,
 }
