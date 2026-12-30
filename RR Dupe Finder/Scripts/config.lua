@@ -9,6 +9,7 @@ return {
     IncludeStorageShelves = true, -- include placed copies on back-storage cartridge shelves, on by default
     IncludeDisplayShelves = false, -- include copies on display shelves
     IncludeNewReleases = false, -- include copies on new-release shelves
+    IncludeSalesBin = false,   -- include copies in the clearance/sales bin
     Modifiers        = {},      -- optional, e.g. { "CONTROL" }, resolved via ModifierKey[name]
     MinCopies        = 2,       -- flag SKUs owned in >= this many copies
     ExcludeRented    = true,    -- v3: don't label rented copies (you can't sell them)

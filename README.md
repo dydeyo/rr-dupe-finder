@@ -79,6 +79,7 @@ Options live in `RR Dupe Finder\Scripts\config.lua`:
   markers and bulk sales (default `false`).
 - `IncludeDisplayShelves` — include copies on display shelves (default `false`).
 - `IncludeNewReleases` — include copies on new-release shelves (default `false`).
+- `IncludeSalesBin` — include clearance/sales-bin copies in the selection and markers (default `false`); bulk sale does not support them.
 - `BeaconScale` / `BeaconZOffset` / `BeaconClusterRadius` — arrow size, hover height, and how aggressively nearby copies merge into one marker.
 
 ### Bulk sale
@@ -100,6 +101,9 @@ Display, new-release, and back-storage cartridge shelf copies remain in the repo
 are not marked or sold unless their respective `IncludeDisplayShelves`,
 `IncludeNewReleases`, or `IncludeStorageShelves` option is enabled. Test newly enabled
 shelf types on a disposable save first.
+
+Clearance/sales-bin copies also remain in the report but are only selected and marked when
+`IncludeSalesBin` is enabled. They are never eligible for bulk sale.
 
 Only marked, non-rented copies in supported `Shelf_Movie` or `Shelf_Game` containers, and
 optionally display, new-release, and `Storage_Cartridge` containers, are eligible. Held

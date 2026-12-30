@@ -46,7 +46,7 @@ function M.id(owner)
     assert(valid(owner), "shelf unavailable")
     local name = owner:GetFullName()
     local kind = shelf.kind(name)
-    assert(kind and kind ~= "other", "not a supported shelf")
+    assert(kind and kind ~= "other" and kind ~= "sales bin", "not a supported shelf")
     local class = assert(name:match("^(%S+) "), "shelf class unavailable")
     local loc, rot = owner:K2_GetActorLocation(), owner:K2_GetActorRotation()
     local function rounded(n)
@@ -200,7 +200,7 @@ local function resolveTarget(actor, component)
         i = i + 1
         names[#names + 1] = item.name
         local kind = shelf.kind(item.name)
-        if kind and kind ~= "other" then
+        if kind and kind ~= "other" and kind ~= "sales bin" then
             shelves[#shelves + 1] = item.obj
         elseif item.depth < 4 then
             local getters = {

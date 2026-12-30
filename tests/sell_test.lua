@@ -144,6 +144,9 @@ do
     assert(#preview.items == 2 and preview.items[1].id == 5 and preview.items[2].id == 6)
     preview = sell.prepare(all, 500, initial, { IncludeDisplayShelves = true, IncludeNewReleases = true })
     assert(#preview.items == 4 and #preview.rejected == 1)
+    local binPreview = sell.prepare({ bin }, 500, initial, { IncludeSalesBin = true })
+    assert(#binPreview.items == 0 and #binPreview.rejected == 1
+        and binPreview.rejected[1]:find("unsupported shelf type", 1, true))
     local logs = {}
     sell.execute(preview, function(line) logs[#logs + 1] = line end)
     assert(display.invalid and gameDisplay.invalid and newMovie.invalid and newGame.invalid and not bin.invalid)

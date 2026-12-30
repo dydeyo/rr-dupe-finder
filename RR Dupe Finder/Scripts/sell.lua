@@ -130,6 +130,7 @@ function M.prepare(actors, gameCents, scanSnapshot, options)
         IncludeStorageShelves = options.IncludeStorageShelves == true,
         IncludeDisplayShelves = options.IncludeDisplayShelves == true,
         IncludeNewReleases = options.IncludeNewReleases == true,
+        IncludeSalesBin = options.IncludeSalesBin == true,
         CustomShelfExcluded = options.CustomShelfExcluded,
     }
     local before = snapshot()

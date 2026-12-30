@@ -15,6 +15,7 @@ local records = {
     { sku = 1, x = 1, y = 1, z = 1, actor = actor("Shelf_Movie_4Row_01_C") },
     { sku = 1, x = 2, y = 2, z = 2, actor = actor("Shelf_Movie-Display_5Row_01_C") },
     { sku = 1, x = 3, y = 3, z = 3, actor = actor("Shelf_NewMovie_4Row_02_C") },
+    { sku = 1, x = 4, y = 4, z = 4, actor = actor("ClearanceBin_Base_C") },
 }
 
 package.loaded.scan = { run = function() return records, 0, 0 end }
@@ -46,6 +47,8 @@ for _, choice in ipairs({
     { display = true, new = false, count = 1 },
     { display = false, new = true, count = 1 },
     { display = true, new = true, count = 2 },
+    { display = false, new = false, salesBin = true, count = 1 },
+    { display = true, new = true, salesBin = true, count = 3 },
 }) do
     keys, outlines, points, selected, messages = {}, nil, nil, nil, {}
     package.loaded.config = {
@@ -53,6 +56,7 @@ for _, choice in ipairs({
         KeepOneCopy = true, ExcludeRented = true, MinCopies = 2,
         SaleEnabled = true, HighlightEnabled = true,
         IncludeDisplayShelves = choice.display, IncludeNewReleases = choice.new,
+        IncludeSalesBin = choice.salesBin,
         BeaconClusterRadius = 0,
     }
     dofile("RR Dupe Finder/Scripts/main.lua")
@@ -61,7 +65,7 @@ for _, choice in ipairs({
     keys[8]()
     assert(#outlines == choice.count and #points == choice.count and #selected == choice.count)
     if choice.count == 1 then
-        assert(selected[1] == records[choice.display and 2 or 3].actor)
+        assert(selected[1] == records[choice.display and 2 or choice.new and 3 or 4].actor)
     end
 end
 print("shelf selection tests passed")

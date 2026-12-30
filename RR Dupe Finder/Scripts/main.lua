@@ -53,7 +53,8 @@ local function runScan()
                 local ok, owner = pcall(shelf.actorOwner, p.actor)
                 local kind = ok and owner and shelf.kind(owner:GetFullName()) or nil
                 local reason = shelf.exclusion(ok and kind or nil, Config)
-                if owner and kind and kind ~= "other" and exclusions.isExcluded(owner, excluded) then
+                if owner and kind and kind ~= "other" and kind ~= "sales bin"
+                    and exclusions.isExcluded(owner, excluded) then
                     reason = "custom shelf"
                 end
                 if reason then
