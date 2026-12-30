@@ -134,7 +134,7 @@ GuiConsoleEnabled = 1
 
 Each cassette is the Blueprint actor `Cartridge_Base_C`, with its SKU and title stored in a nested Blueprint struct. Movies read from `BoxData`; video games read from `GameData` and use the video-game cartridge outline instead of the VHS shell. The mod uses UE4SS's `FindAllOf` to grab every loaded cartridge, reads each SKU and title, groups them, and reports any SKU that appears more than once along with each actor's location. For duplicates physically placed on a shelf, it spawns a downward **arrow** above each pile (nearby copies are grouped into one marker) and/or a bright outline over each cartridge — your choice via `MarkerStyle` — so you can find them at a glance.
 
-Detection covers every cassette currently loaded in the level. Copies still in the store but reserved for a customer are detected (via their in-game Reserved sticker) and flagged as **rented**, so they're listed for reference but never highlighted or counted toward your sellable total — you can't sell those.
+Detection covers every cassette currently loaded in the level, except those on the tape dealer's and video game shop's displays or in the return station, which are always ignored: they are never counted, marked or sold. Copies still in the store but reserved for a customer are detected (via their in-game Reserved sticker) and flagged as **rented**, so they're listed for reference but never highlighted or counted toward your sellable total — you can't sell those.
 
 ---
 
