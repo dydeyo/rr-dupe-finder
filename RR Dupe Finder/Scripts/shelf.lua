@@ -30,6 +30,17 @@ function M.actorOwner(cart)
     return owner
 end
 
+-- Tape dealer and video game shop fixtures. Their stock is not the player's, so it is never scanned.
+local SHOP_FIXTURES = {
+    ["MovieDisplay_C"] = true,
+    ["Electronics-GameDisplay_C"] = true,
+}
+
+function M.isShopStock(cart)
+    local owner = M.actorOwner(cart)
+    return owner ~= nil and SHOP_FIXTURES[owner:GetFullName():match("^(%S+) ")] == true
+end
+
 function M.actorKind(cart)
     local owner = M.actorOwner(cart)
     if not owner then return "other" end
