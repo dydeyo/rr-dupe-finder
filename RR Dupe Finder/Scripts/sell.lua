@@ -48,6 +48,31 @@ local function storeClosed()
         "player store sign unavailable or store open; close the store before selling")
 end
 
+-- Returns the number of listed returns and of filled slots across all return stations.
+-- Errors if that cannot be read, so sales fail closed.
+function M.pendingReturns()
+    local stations, listed, slotted = 0, 0, 0
+    for _, box in pairs(FindAllOf("DropBox_C") or {}) do
+        if valid(box) and not box:GetFullName():find("Default__", 1, true) then
+            stations = stations + 1
+            listed = listed + box["Inventory of DropBox"]:GetArrayNum()
+            box["All Selve Containers"]:ForEach(function(_, element)
+                local container = element:get()
+                if valid(container) and valid(container["Object owning of this container"]) then
+                    slotted = slotted + 1
+                end
+            end)
+        end
+    end
+    assert(stations > 0, "return station unavailable")
+    return listed, slotted
+end
+
+local function returnsFinished()
+    local listed, slotted = M.pendingReturns()
+    assert(listed == 0 and slotted == 0, "all returns must be finished before selling")
+end
+
 local function inspect(cart, options)
     assert(valid(cart), "cartridge no longer valid")
     for _, field in ipairs({ "Out for Rent", "Currently in Hand", "Selling", "Is it currently sold by a NPC" }) do
@@ -124,6 +149,7 @@ end
 -- Returns a preview of the already marked actors. Unsupported actors are reported, not sold.
 function M.prepare(actors, gameCents, scanSnapshot, options)
     storeClosed()
+    returnsFinished()
     ensureHooks()
     options = options or {}
     local shelfOptions = {
@@ -165,6 +191,7 @@ end
 
 function M.execute(preview, log)
     storeClosed()
+    returnsFinished()
     assert(valid(preview.trash) and valid(preview.money), "trash can or game mode unavailable")
     assert(sameSnapshot(preview.snapshot, snapshot()), "inventory changed; rescan before selling")
     for _, item in ipairs(preview.items) do

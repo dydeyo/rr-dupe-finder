@@ -15,7 +15,9 @@ package.loaded.notice = { show = function(message)
     if notificationFails then error("HUD unavailable") end
     messages[#messages + 1] = message
 end }
+local returns = 0
 package.loaded.sell = {
+    pendingReturns = function() return returns, 0 end,
     capture = function() return {} end,
     prepare = function()
         return { items = { { sku = 1, cents = 125, name = "test" } }, rejected = {}, total = 125 }
@@ -56,6 +58,15 @@ keys[6]()
 keys[9]()
 keys[9]()
 assert(executed == 3 and logs[#logs]:find("HUD notification failed", 1, true))
+
+keys[6]()
+keys[9]()
+returns, notificationFails = 9, false
+keys[9]()
+assert(messages[#messages] == "All returns must be finished before you can sell." and executed == 3)
+returns = 0
+keys[9]() -- the earlier preview was dropped, so this previews again
+assert(messages[#messages]:find("Press F9 again", 1, true) and executed == 3)
 
 package.loaded.config.SaleEnabled = false
 keys = {}
