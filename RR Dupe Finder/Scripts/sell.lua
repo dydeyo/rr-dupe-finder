@@ -63,7 +63,27 @@ local STAFF_NAME = "Name_3_8A98C9844ED44E799022148DD2FEB3FE"
 local STAFF_JOB = "Job_49_3F2CB4954D93012507593486BA6D956D"
 local JOB_RETURNS = 1
 
+-- Number of things in the employee's basket. Errors if the basket cannot be read.
+local function basketItems(employee)
+    local component = employee.basket
+    assert(valid(component), "employee basket unavailable")
+    local basket = component.ChildActor
+    assert(valid(basket), "employee basket unavailable")
+    local container = basket.Shelve_Container
+    assert(valid(container), "employee basket unavailable")
+    local children, count = container.AttachChildren, 0
+    for i = 1, #children do
+        local child = children[i]
+        -- The basket's own components are not contents.
+        if valid(child) and child:GetOwner():GetAddress() ~= basket:GetAddress() then
+            count = count + 1
+        end
+    end
+    return count
+end
+
 -- Returns a description of a returns employee who is still working, or nil.
+-- Idle employees keep a task number and an empty basket, so only what they carry counts.
 local function busyReturnsEmployee()
     local director = FindFirstOf("AI_Director_C")
     assert(valid(director), "AI director unavailable")
@@ -84,11 +104,10 @@ local function busyReturnsEmployee()
         local name = employee["Client Name"]:ToString()
         -- Anyone not positively identified as working another job must be idle.
         if returns[name] or not others[name] then
-            local task, holding, basket = employee["Current Task"],
-                employee["Is Holding something"], employee["Has Basket"]
-            if task ~= 0 or holding ~= false or basket ~= false then
-                return string.format("%s: task %s, holding %s, basket %s",
-                    name, tostring(task), tostring(holding), tostring(basket))
+            local holding = employee["Is Holding something"]
+            local items = employee["Has Basket"] == false and 0 or basketItems(employee)
+            if holding ~= false or items > 0 then
+                return string.format("%s: holding %s, %d in basket", name, tostring(holding), items)
             end
         end
     end

@@ -52,9 +52,16 @@ local function hire(name, job)
     return { Name_3_8A98C9844ED44E799022148DD2FEB3FE = text(name),
         Job_49_3F2CB4954D93012507593486BA6D956D = job }
 end
-local function person(name, task, holding)
+-- `items` is the number of things in their basket; nil means no basket.
+local function person(name, holding, items)
+    local basket = object({ id = 900 })
+    local function part(owner) return object({ GetOwner = function() return owner end }) end
+    local children = { part(basket) }
+    for i = 1, items or 0 do children[#children + 1] = part(object({ id = 900 + i })) end
+    basket.Shelve_Container = object({ AttachChildren = children })
     return object({ GetFullName = function() return "AI " .. name end, ["Client Name"] = text(name),
-        ["Current Task"] = task, ["Is Holding something"] = holding or false, ["Has Basket"] = false })
+        ["Is Holding something"] = holding or false, ["Has Basket"] = items ~= nil,
+        basket = object({ ChildActor = basket }) })
 end
 function FindFirstOf(name)
     if name == "AI_Director_C" then return director end
@@ -262,7 +269,7 @@ do
     local movie, _, initial = setup()
     local preview = sell.prepare({ movie }, 500, initial)
 
-    customers = { person("Bo", 2) }
+    customers = { person("Bo") }
     assert(sell.blocker() == nil) -- closed shop
     sign["is Open"] = true
     assert(sell.blocker():find("Close the shop", 1, true))
@@ -271,15 +278,15 @@ do
     assert(sell.blocker() == nil) -- open but empty
 
     staff = { hire("Adam", 1), hire("Eve", 2) }
-    employees = { person("Adam", 0), person("Eve", 5, true) }
-    assert(sell.blocker() == nil) -- only the checkout employee is busy
-    for _, busy in ipairs({ person("Adam", 5), person("Adam", 0, true), person("Unknown", 5) }) do
+    employees = { person("Adam", false, 0), person("Eve", true) }
+    assert(sell.blocker() == nil) -- idle with an empty basket; only checkout is busy
+    for _, busy in ipairs({ person("Adam", false, 2), person("Adam", true), person("Unknown", true) }) do
         employees = { busy }
         assert(sell.blocker():find("returns employee", 1, true))
         assert(not pcall(sell.execute, preview, function() end))
     end
     staff = { hire("Eve", 2) }
-    employees = { person("Eve", 5, true) }
+    employees = { person("Eve", true) }
     assert(sell.blocker() == nil) -- nobody assigned to returns
     assert(not movie.invalid and money.Money == 1000)
     staff, employees = {}, {}
