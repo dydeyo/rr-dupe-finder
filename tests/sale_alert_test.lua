@@ -15,9 +15,10 @@ package.loaded.notice = { show = function(message)
     if notificationFails then error("HUD unavailable") end
     messages[#messages + 1] = message
 end }
-local returns = 0
+local returns, storeOpen = 0, false
 package.loaded.sell = {
     blocker = function()
+        if storeOpen then return "The store must be closed to sell", "store open" end
         if returns > 0 then return "All returns must be finished before you can sell.", "returns pending" end
     end,
     capture = function() return {} end,
@@ -68,6 +69,15 @@ keys[9]()
 assert(messages[#messages] == "All returns must be finished before you can sell." and executed == 3)
 returns = 0
 keys[9]() -- the earlier preview was dropped, so this previews again
+assert(messages[#messages]:find("Press F9 again", 1, true) and executed == 3)
+
+storeOpen, returns = true, 9
+package.loaded.config.KeepOneCopy = false
+keys[9]()
+assert(messages[#messages] == "The store must be closed to sell" and executed == 3)
+storeOpen, returns = false, 0
+package.loaded.config.KeepOneCopy = true
+keys[9]()
 assert(messages[#messages]:find("Press F9 again", 1, true) and executed == 3)
 
 package.loaded.config.SaleEnabled = false

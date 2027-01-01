@@ -272,10 +272,20 @@ do
     customers = { person("Bo") }
     assert(sell.blocker() == nil) -- closed shop
     sign["is Open"] = true
-    assert(sell.blocker():find("Close the shop", 1, true))
+    assert(sell.blocker() == "The store must be closed to sell")
     assert(not pcall(sell.execute, preview, function() end))
     customers = {}
-    assert(sell.blocker() == nil) -- open but empty
+    assert(sell.blocker() == "The store must be closed to sell") -- open but empty
+    listedReturns = 1
+    staff, employees = { hire("Adam", 1) }, { person("Adam", true) }
+    assert(sell.blocker() == "The store must be closed to sell") -- before both return checks
+    assert(not pcall(sell.prepare, { movie }, 500, initial))
+    listedReturns = 0
+    assert(sell.blocker() == "The store must be closed to sell")
+    sign["is Open"] = nil
+    assert(sell.blocker() == "Store status unavailable. Cannot sell.")
+    sign["is Open"] = false
+    assert(sell.blocker():find("returns employee", 1, true))
 
     staff = { hire("Adam", 1), hire("Eve", 2) }
     employees = { person("Adam", false, 0), person("Eve", true) }

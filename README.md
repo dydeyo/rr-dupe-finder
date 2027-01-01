@@ -88,9 +88,9 @@ Back up your save first. This feature modifies inventory and money. Bulk sales o
 games have been tried in-game; newly enabled display and new-release shelves need in-game testing.
 
 Selling is blocked, with an on-screen message saying why, while:
+- the store is open (this message takes priority);
 - the return station holds any returns;
-- an employee assigned to returns is holding something or has items in their basket; or
-- the shop is open and there are customers (close it, or wait for them to leave).
+- an employee assigned to returns is holding something or has items in their basket.
 
 Leave
 `KeepOneCopy` and `ExcludeRented` enabled. Press **F6** to scan, then **F8** to preview

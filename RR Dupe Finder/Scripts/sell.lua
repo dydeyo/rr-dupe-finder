@@ -37,7 +37,6 @@ local function sameSnapshot(a, b)
     return true
 end
 
--- An unreadable sign counts as open, so customers are still checked.
 local function storeClosed()
     local signs = {}
     for _, sign in pairs(FindAllOf("OpenSign_C") or {}) do
@@ -45,7 +44,10 @@ local function storeClosed()
             signs[#signs + 1] = sign
         end
     end
-    return #signs == 1 and signs[1]["is Open"] == false
+    if #signs ~= 1 then return nil end
+    local open = signs[1]["is Open"]
+    if type(open) ~= "boolean" then return nil end
+    return not open
 end
 
 local function actors(class)
@@ -136,6 +138,13 @@ end
 -- Returns the on-screen message and log detail if selling is currently blocked, or nil.
 -- Errors if the return station or employees cannot be read, so sales fail closed.
 function M.blocker()
+    local closed = storeClosed()
+    if closed == nil then
+        return "Store status unavailable. Cannot sell.", "store sign unavailable"
+    end
+    if not closed then
+        return "The store must be closed to sell", "store open"
+    end
     local listed, slotted = M.pendingReturns()
     if listed > 0 or slotted > 0 then
         return "All returns must be finished before you can sell.",
@@ -144,13 +153,6 @@ function M.blocker()
     local busy = busyReturnsEmployee()
     if busy then
         return "Wait for your returns employee to finish before selling.", "returns employee busy (" .. busy .. ")"
-    end
-    if not storeClosed() then
-        local customers = #actors("AI_Client_Character_C")
-        if customers > 0 then
-            return "Close the shop or wait for customers to leave before selling.",
-                string.format("shop open with %d customer(s)", customers)
-        end
     end
 end
 

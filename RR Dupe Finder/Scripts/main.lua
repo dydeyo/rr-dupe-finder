@@ -131,8 +131,6 @@ end
 local function onSell()
     ExecuteInGameThread(function()
         local ok, err = pcall(function()
-            assert(Config.KeepOneCopy ~= false, "enable KeepOneCopy before selling")
-            assert(Config.ExcludeRented ~= false, "enable ExcludeRented before selling")
             local blocked, detail = sell.blocker()
             if blocked then
                 preview = nil
@@ -140,6 +138,8 @@ local function onSell()
                 notify(blocked)
                 return
             end
+            assert(Config.KeepOneCopy ~= false, "enable KeepOneCopy before selling")
+            assert(Config.ExcludeRented ~= false, "enable ExcludeRented before selling")
             assert(selected and scanSnapshot, "scan first")
             local currentExclusions, path = exclusions.load()
             assert(path == scanExclusionPath, "save changed; rescan before selling")
