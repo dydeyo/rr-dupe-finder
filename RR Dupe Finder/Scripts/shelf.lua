@@ -16,6 +16,7 @@ end
 
 function M.exclusion(kind, options)
     if not kind then return "shelf unavailable" end
+    if kind == "shelf" and options.IncludeStoreShelves == false then return "store shelf" end
     if kind == "storage" and options.IncludeStorageShelves ~= true then return "storage shelf" end
     if kind == "display" and options.IncludeDisplayShelves ~= true then return "display shelf" end
     if kind == "new release" and options.IncludeNewReleases ~= true then return "new-release shelf" end

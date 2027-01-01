@@ -69,4 +69,20 @@ for _, choice in ipairs({
         assert(selected[1] == records[choice.display and 2 or choice.new and 3 or 4].actor)
     end
 end
+
+records[#records + 1] = { sku = 1, x = 5, y = 5, z = 5, actor = actor("Shelf_Game_5Row_01_C") }
+records[#records + 1] = { sku = 1, x = 6, y = 6, z = 6, actor = actor("Storage_Cartridge_C") }
+keys, outlines, points, selected, messages = {}, nil, nil, nil, {}
+package.loaded.config = {
+    ScanKey = "F6", ClearKey = "F7", SellKey = "F8",
+    KeepOneCopy = true, ExcludeRented = true, MinCopies = 2,
+    SaleEnabled = true, HighlightEnabled = true,
+    IncludeStoreShelves = false, IncludeStorageShelves = true,
+    BeaconClusterRadius = 0,
+}
+dofile("RR Dupe Finder/Scripts/main.lua")
+keys[6]()
+keys[8]()
+assert(#outlines == 1 and #points == 1 and #selected == 1)
+assert(outlines[1] == records[6].actor and selected[1] == records[6].actor)
 print("shelf selection tests passed")

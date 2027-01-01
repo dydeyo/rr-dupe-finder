@@ -75,8 +75,10 @@ Options live in `RR Dupe Finder\Scripts\config.lua`:
 - `SaleEnabled` — enable bulk sales (default `true`); set to `false` to disable the sell key.
 - `SellKey` — preview and confirm sales (default **F8**).
 - `GameSalePriceCents` — fixed payout per video game in cents (default `500`, or $5.00).
+- `IncludeStoreShelves` — include copies on regular movie and game shelves in markers and
+  bulk sales (default `true`).
 - `IncludeStorageShelves` — include placed copies on back-storage cartridge shelves in
-  markers and bulk sales (default `false`).
+  markers and bulk sales (default `true`).
 - `IncludeDisplayShelves` — include copies on display shelves (default `false`).
 - `IncludeNewReleases` — include copies on new-release shelves (default `false`).
 - `IncludeSalesBin` — include clearance/sales-bin copies in the selection and markers (default `false`); bulk sale does not support them.
@@ -101,6 +103,10 @@ mods first, because their keybindings conflict.
 
 If upgrading an older configuration, replace `ExperimentalSaleEnabled` with `SaleEnabled`.
 If a HUD notification cannot be displayed, the message and error are written to the UE4SS log.
+
+Regular store shelf copies remain in the report but are not marked or sold when
+`IncludeStoreShelves` is `false`. To select only back-storage copies, leave
+`IncludeStorageShelves` enabled and disable the other shelf and sales-bin options.
 
 Display, new-release, and back-storage cartridge shelf copies remain in the report but
 are not marked or sold unless their respective `IncludeDisplayShelves`,

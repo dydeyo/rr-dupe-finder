@@ -6,6 +6,7 @@ return {
     SaleEnabled      = true,     -- enable the bulk sale hotkey; close the store and finish returns first
     SellKey          = "F8",    -- preview, then press again to confirm
     GameSalePriceCents = 500,   -- fixed payout per video game, in cents
+    IncludeStoreShelves = true, -- include copies on regular movie and game shelves
     IncludeStorageShelves = true, -- include placed copies on back-storage cartridge shelves, on by default
     IncludeDisplayShelves = false, -- include copies on display shelves
     IncludeNewReleases = false, -- include copies on new-release shelves

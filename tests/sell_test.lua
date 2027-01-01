@@ -135,6 +135,19 @@ do
 end
 
 do
+    local movie, game, initial = setup()
+    local storage = cartridge(3, false, "Storage_Cartridge_C")
+    records[#records + 1] = { actor = storage, sku = 3, x = 7, y = 8, z = 9, rented = false }
+    initial = sell.capture(records, 0, 0)
+    local preview = sell.prepare({ movie, game, storage }, 500, initial,
+        { IncludeStoreShelves = false, IncludeStorageShelves = true })
+    assert(#preview.items == 1 and preview.items[1].id == 3 and #preview.rejected == 2)
+    assert(preview.rejected[1]:find("store shelf excluded", 1, true))
+    local sold = sell.execute(preview, function() end)
+    assert(sold == 1 and storage.invalid and not movie.invalid and not game.invalid)
+end
+
+do
     local movie, _, initial = setup()
     local preview = sell.prepare({ movie }, 500, initial, { IncludeStorageShelves = true })
     local container = movie["Container where Pickup Actor is Stored"]

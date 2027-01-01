@@ -240,6 +240,7 @@ function M.prepare(marked, gameCents, scanSnapshot, options)
     ensureHooks()
     options = options or {}
     local shelfOptions = {
+        IncludeStoreShelves = options.IncludeStoreShelves ~= false,
         IncludeStorageShelves = options.IncludeStorageShelves == true,
         IncludeDisplayShelves = options.IncludeDisplayShelves == true,
         IncludeNewReleases = options.IncludeNewReleases == true,
