@@ -43,7 +43,21 @@ local function cartridge(id, game, shelfClass)
 end
 
 function RegisterHook(path, callback) hooks[path] = callback end
+local staff, employees, customers = {}, {}, {}
+local director = object({ ["Staff Hired"] = { ForEach = function(_, callback)
+    for i, entry in ipairs(staff) do callback(i, { get = function() return entry end }) end
+end } })
+local function text(value) return { ToString = function() return value end } end
+local function hire(name, job)
+    return { Name_3_8A98C9844ED44E799022148DD2FEB3FE = text(name),
+        Job_49_3F2CB4954D93012507593486BA6D956D = job }
+end
+local function person(name, task, holding)
+    return object({ GetFullName = function() return "AI " .. name end, ["Client Name"] = text(name),
+        ["Current Task"] = task, ["Is Holding something"] = holding or false, ["Has Basket"] = false })
+end
 function FindFirstOf(name)
+    if name == "AI_Director_C" then return director end
     if name == "TrashCan_Counter-Interior_C" then return trash end
     if name == "Core_Gamemode_C" then return money end
 end
@@ -59,6 +73,8 @@ local dropBox = object({
 function FindAllOf(name)
     if name == "OpenSign_C" then return { sign } end
     if name == "DropBox_C" then return { dropBox } end
+    if name == "AI_Employee_Character_C" then return employees end
+    if name == "AI_Client_Character_C" then return customers end
 end
 
 local destroyPath = "/Game/VideoStore/asset/prop/vhs/Cartridge_Base.Cartridge_Base_C:ReceiveDestroyed"
@@ -192,8 +208,6 @@ do
     movie["Out for Rent"] = true
     local preview = sell.prepare({ movie }, 500, initial)
     assert(#preview.items == 0 and #preview.rejected == 1)
-    sign["is Open"] = true
-    assert(not pcall(sell.prepare, { movie }, 500, initial))
     assert(not pcall(sell.capture, records, 1, 0))
 end
 
@@ -242,6 +256,33 @@ do
     listedReturns, slotted, dropBox.invalid = 0, nil, true
     assert(not pcall(sell.prepare, { movie }, 500, initial))
     dropBox.invalid = false
+end
+
+do
+    local movie, _, initial = setup()
+    local preview = sell.prepare({ movie }, 500, initial)
+
+    customers = { person("Bo", 2) }
+    assert(sell.blocker() == nil) -- closed shop
+    sign["is Open"] = true
+    assert(sell.blocker():find("Close the shop", 1, true))
+    assert(not pcall(sell.execute, preview, function() end))
+    customers = {}
+    assert(sell.blocker() == nil) -- open but empty
+
+    staff = { hire("Adam", 1), hire("Eve", 2) }
+    employees = { person("Adam", 0), person("Eve", 5, true) }
+    assert(sell.blocker() == nil) -- only the checkout employee is busy
+    for _, busy in ipairs({ person("Adam", 5), person("Adam", 0, true), person("Unknown", 5) }) do
+        employees = { busy }
+        assert(sell.blocker():find("returns employee", 1, true))
+        assert(not pcall(sell.execute, preview, function() end))
+    end
+    staff = { hire("Eve", 2) }
+    employees = { person("Eve", 5, true) }
+    assert(sell.blocker() == nil) -- nobody assigned to returns
+    assert(not movie.invalid and money.Money == 1000)
+    staff, employees = {}, {}
 end
 
 print("sell tests passed")

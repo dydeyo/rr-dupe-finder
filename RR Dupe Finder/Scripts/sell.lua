@@ -37,6 +37,7 @@ local function sameSnapshot(a, b)
     return true
 end
 
+-- An unreadable sign counts as open, so customers are still checked.
 local function storeClosed()
     local signs = {}
     for _, sign in pairs(FindAllOf("OpenSign_C") or {}) do
@@ -44,8 +45,53 @@ local function storeClosed()
             signs[#signs + 1] = sign
         end
     end
-    assert(#signs == 1 and signs[1]["is Open"] == false,
-        "player store sign unavailable or store open; close the store before selling")
+    return #signs == 1 and signs[1]["is Open"] == false
+end
+
+local function actors(class)
+    local found = {}
+    for _, actor in pairs(FindAllOf(class) or {}) do
+        if valid(actor) and not actor:GetFullName():find("Default__", 1, true) then
+            found[#found + 1] = actor
+        end
+    end
+    return found
+end
+
+-- FStaff field names, and the job value for working returns.
+local STAFF_NAME = "Name_3_8A98C9844ED44E799022148DD2FEB3FE"
+local STAFF_JOB = "Job_49_3F2CB4954D93012507593486BA6D956D"
+local JOB_RETURNS = 1
+
+-- Returns a description of a returns employee who is still working, or nil.
+local function busyReturnsEmployee()
+    local director = FindFirstOf("AI_Director_C")
+    assert(valid(director), "AI director unavailable")
+    local returns, others, assigned = {}, {}, false
+    director["Staff Hired"]:ForEach(function(_, element)
+        local staff = element:get()
+        local job = staff[STAFF_JOB]
+        assert(type(job) == "number", "employee job unavailable")
+        local name = staff[STAFF_NAME]:ToString()
+        if job == JOB_RETURNS then
+            returns[name], assigned = true, true
+        else
+            others[name] = true
+        end
+    end)
+    if not assigned then return nil end
+    for _, employee in ipairs(actors("AI_Employee_Character_C")) do
+        local name = employee["Client Name"]:ToString()
+        -- Anyone not positively identified as working another job must be idle.
+        if returns[name] or not others[name] then
+            local task, holding, basket = employee["Current Task"],
+                employee["Is Holding something"], employee["Has Basket"]
+            if task ~= 0 or holding ~= false or basket ~= false then
+                return string.format("%s: task %s, holding %s, basket %s",
+                    name, tostring(task), tostring(holding), tostring(basket))
+            end
+        end
+    end
 end
 
 -- Returns the number of listed returns and of filled slots across all return stations.
@@ -68,9 +114,30 @@ function M.pendingReturns()
     return listed, slotted
 end
 
-local function returnsFinished()
+-- Returns the on-screen message and log detail if selling is currently blocked, or nil.
+-- Errors if the return station or employees cannot be read, so sales fail closed.
+function M.blocker()
     local listed, slotted = M.pendingReturns()
-    assert(listed == 0 and slotted == 0, "all returns must be finished before selling")
+    if listed > 0 or slotted > 0 then
+        return "All returns must be finished before you can sell.",
+            string.format("returns pending (%d listed, %d in slots)", listed, slotted)
+    end
+    local busy = busyReturnsEmployee()
+    if busy then
+        return "Wait for your returns employee to finish before selling.", "returns employee busy (" .. busy .. ")"
+    end
+    if not storeClosed() then
+        local customers = #actors("AI_Client_Character_C")
+        if customers > 0 then
+            return "Close the shop or wait for customers to leave before selling.",
+                string.format("shop open with %d customer(s)", customers)
+        end
+    end
+end
+
+local function assertUnblocked()
+    local message, detail = M.blocker()
+    assert(not message, detail)
 end
 
 local function inspect(cart, options)
@@ -147,9 +214,8 @@ local function ensureHooks()
 end
 
 -- Returns a preview of the already marked actors. Unsupported actors are reported, not sold.
-function M.prepare(actors, gameCents, scanSnapshot, options)
-    storeClosed()
-    returnsFinished()
+function M.prepare(marked, gameCents, scanSnapshot, options)
+    assertUnblocked()
     ensureHooks()
     options = options or {}
     local shelfOptions = {
@@ -163,7 +229,7 @@ function M.prepare(actors, gameCents, scanSnapshot, options)
     assert(scanSnapshot and sameSnapshot(scanSnapshot, before), "inventory changed; rescan before selling")
     local items, rejected, total = {}, {}, 0
     local seen = {}
-    for _, cart in ipairs(actors) do
+    for _, cart in ipairs(marked) do
         local ok, item = pcall(function()
             local id = cart:GetAddress()
             assert(before[id] and not seen[id], "marked actor is missing or repeated")
@@ -190,8 +256,7 @@ function M.prepare(actors, gameCents, scanSnapshot, options)
 end
 
 function M.execute(preview, log)
-    storeClosed()
-    returnsFinished()
+    assertUnblocked()
     assert(valid(preview.trash) and valid(preview.money), "trash can or game mode unavailable")
     assert(sameSnapshot(preview.snapshot, snapshot()), "inventory changed; rescan before selling")
     for _, item in ipairs(preview.items) do

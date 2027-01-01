@@ -133,11 +133,11 @@ local function onSell()
         local ok, err = pcall(function()
             assert(Config.KeepOneCopy ~= false, "enable KeepOneCopy before selling")
             assert(Config.ExcludeRented ~= false, "enable ExcludeRented before selling")
-            local listed, slotted = sell.pendingReturns()
-            if listed > 0 or slotted > 0 then
+            local blocked, detail = sell.blocker()
+            if blocked then
                 preview = nil
-                log(string.format("Sales blocked: returns pending (%d listed, %d in slots).", listed, slotted))
-                notify("All returns must be finished before you can sell.")
+                log("Sales blocked: " .. detail .. ".")
+                notify(blocked)
                 return
             end
             assert(selected and scanSnapshot, "scan first")
@@ -183,7 +183,14 @@ local function onSell()
         if not ok then
             selected, scanSnapshot, preview = nil, nil, nil
             log("Sale error: " .. tostring(err) .. ". Rescan before retrying.")
-            notify("Sale failed. Check the log and rescan before retrying.")
+            local message = tostring(err)
+            if message:find("scan first", 1, true) then
+                notify(string.format("Press %s to scan before selling.", Config.ScanKey))
+            elseif message:find("rescan before selling", 1, true) then
+                notify(string.format("Things changed since the scan. Press %s to rescan.", Config.ScanKey))
+            else
+                notify("Sale failed. Check the log and rescan before retrying.")
+            end
         end
     end)
 end

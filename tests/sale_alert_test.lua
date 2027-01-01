@@ -17,7 +17,9 @@ package.loaded.notice = { show = function(message)
 end }
 local returns = 0
 package.loaded.sell = {
-    pendingReturns = function() return returns, 0 end,
+    blocker = function()
+        if returns > 0 then return "All returns must be finished before you can sell.", "returns pending" end
+    end,
     capture = function() return {} end,
     prepare = function()
         return { items = { { sku = 1, cents = 125, name = "test" } }, rejected = {}, total = 125 }

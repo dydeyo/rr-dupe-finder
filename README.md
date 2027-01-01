@@ -87,10 +87,12 @@ Options live in `RR Dupe Finder\Scripts\config.lua`:
 Back up your save first. This feature modifies inventory and money. Bulk sales of movies and
 games have been tried in-game; newly enabled display and new-release shelves need in-game testing.
 
-Finish all returns first: while the return station holds any, selling is blocked with an
-on-screen prompt.
+Selling is blocked, with an on-screen message saying why, while:
+- the return station holds any returns;
+- an employee assigned to returns is not idle; or
+- the shop is open and there are customers (close it, or wait for them to leave).
 
-Close your store. Leave
+Leave
 `KeepOneCopy` and `ExcludeRented` enabled. Press **F6** to scan, then **F8** to preview
 the number of copies and total payout in the UE4SS log and see a confirmation prompt.
 Press **F8** again to confirm and see the completed sale total;
@@ -112,7 +114,7 @@ Only marked, non-rented copies in supported `Shelf_Movie` or `Shelf_Game` contai
 optionally display, new-release, and `Storage_Cartridge` containers, are eligible. Held
 items, clearance-bin items, unsupported shelves, unplaced backstock, and unreadable states are
 skipped; check the log for reasons. A scan that could not read every cassette, a changed
-inventory, a changed price, or an open store prevents the sale. Movie payouts use the
+inventory or a changed price prevents the sale. Movie payouts use the
 game's sale-price function; video games use `GameSalePriceCents`. This uses the game's
 trash-completion and money-change functions, not a customer transaction, so it may not
 update sale statistics or quests. If a sale stops partway through, check the log, inventory,

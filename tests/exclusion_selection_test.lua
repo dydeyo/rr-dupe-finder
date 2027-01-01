@@ -32,7 +32,7 @@ package.loaded.notice = { show = function(m) messages[#messages + 1] = m end }
 package.loaded.highlight = { clear = function() end,
     apply = function(a, p, e) outlines, points, excludedPoints = a, p, e; return #a, #p, #e end }
 package.loaded.sell = {
-    pendingReturns = function() return 0, 0 end,
+    blocker = function() end,
     capture = function() return {} end,
     prepare = function(a) selected = a; return { items = {}, rejected = {} } end,
 }
@@ -47,7 +47,7 @@ assert(#excludedPoints == 0)
 keys[9]()
 assert(entries.shelf and messages[#messages]:find("excluded", 1, true))
 keys[8]()
-assert(not selected and messages[#messages]:find("failed", 1, true))
+assert(not selected and messages[#messages] == "Press F6 to scan before selling.")
 local stocked = records
 records = {}
 keys[6]()

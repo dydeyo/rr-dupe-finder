@@ -34,7 +34,7 @@ package.loaded.highlight = {
     apply = function(actors, arrowPoints) outlines, points = actors, arrowPoints; return 0, 0, 0 end,
 }
 package.loaded.sell = {
-    pendingReturns = function() return 0, 0 end,
+    blocker = function() end,
     capture = function() return {} end,
     prepare = function(actors) selected = actors; return { items = {}, rejected = {} } end,
 }
